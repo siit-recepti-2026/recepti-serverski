@@ -2,6 +2,8 @@ package rs.ac.uns.ftn.siit.recepti.repository;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import rs.ac.uns.ftn.siit.recepti.model.Recept;
 
 import java.util.List;
@@ -10,4 +12,18 @@ public interface ReceptRepository extends JpaRepository<Recept, Long> {
 
     //Najnoviji recepti, bez uklonjenih (logicki obrisanih); koliko ih vraca odredjuje Pageable
     List<Recept> findByUklonjenFalseOrderByDatumObjaveDesc(Pageable pageable);
+
+    //Recepti kojima su sve namirnice u evidenciji korisnika (kolicina se ne gleda), najnoviji prvi
+    @Query("""
+            select r from Recept r
+            where r.uklonjen = false
+              and not exists (
+                  select s from StavkaRecepta s
+                  where s.recept = r
+                    and s.namirnica.id not in (
+                        select e.namirnica.id from StavkaEvidencije e
+                        where e.vlasnik.id = :korisnikId))
+            order by r.datumObjave desc
+            """)
+    List<Recept> moguZaPripremu(@Param("korisnikId") Long korisnikId, Pageable pageable);
 }

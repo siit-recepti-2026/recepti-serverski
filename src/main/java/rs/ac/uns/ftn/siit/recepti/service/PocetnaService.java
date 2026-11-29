@@ -50,6 +50,14 @@ public class PocetnaService {
         return kartice(recepti);
     }
 
+    //Recepti za koje korisnik ima sve namirnice u svojoj evidenciji (S2-07)
+    @Transactional(readOnly = true)
+    public List<ReceptKarticaOdgovor> moguZaPripremu(Long korisnikId) {
+        List<Recept> recepti = receptRepository.moguZaPripremu(
+                korisnikId, PageRequest.of(0, BROJ_RECEPATA));
+        return kartice(recepti);
+    }
+
     //Pravi kartice i dodaje prosecnu ocenu i broj svih ocena, jednim upitom za sve recepte
     private List<ReceptKarticaOdgovor> kartice(List<Recept> recepti) {
         List<Long> ids = recepti.stream().map(Recept::getId).toList();
