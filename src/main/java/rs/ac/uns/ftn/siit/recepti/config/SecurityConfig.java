@@ -46,6 +46,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, SlikeConfig.URL_PREFIKS + "**").permitAll()
                         //Popularni i najnoviji recepti na pocetnoj strani su dostupni i bez prijave
                         .requestMatchers(HttpMethod.GET, "/api/recepti/popularni", "/api/recepti/najnoviji").permitAll()
+                        //Predefinisana lista namirnica je javna (izbor u formama, pretraga po namirnicama)
+                        .requestMatchers(HttpMethod.GET, "/api/namirnice").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMINISTRATOR")
                         //Spring prosledjuje greske (npr. 404 za nepostojecu adresu) na /error;
                         //bez ovoga neprijavljen korisnik umesto prave greske dobija 401
