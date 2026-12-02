@@ -17,7 +17,10 @@ import rs.ac.uns.ftn.siit.recepti.dto.PorukaOdgovor;
 import rs.ac.uns.ftn.siit.recepti.dto.PrijavaOdgovor;
 import rs.ac.uns.ftn.siit.recepti.dto.PrijavaZahtev;
 import rs.ac.uns.ftn.siit.recepti.dto.RegistracijaZahtev;
+import rs.ac.uns.ftn.siit.recepti.dto.ResetLozinkeZahtev;
+import rs.ac.uns.ftn.siit.recepti.dto.ZaboravljenaLozinkaZahtev;
 import rs.ac.uns.ftn.siit.recepti.service.AktivacijaService;
+import rs.ac.uns.ftn.siit.recepti.service.LozinkaService;
 import rs.ac.uns.ftn.siit.recepti.service.PrijavaService;
 import rs.ac.uns.ftn.siit.recepti.service.RegistracijaService;
 
@@ -29,6 +32,7 @@ public class AuthController {
     private final RegistracijaService registracijaService;
     private final AktivacijaService aktivacijaService;
     private final PrijavaService prijavaService;
+    private final LozinkaService lozinkaService;
 
     @PostMapping("/registracija")
     @ResponseStatus(HttpStatus.CREATED)
@@ -64,5 +68,20 @@ public class AuthController {
     @PostMapping("/prijava")
     public PrijavaOdgovor prijava(@Valid @RequestBody PrijavaZahtev zahtev) {
         return prijavaService.prijavi(zahtev);
+    }
+
+    //Zaboravljena lozinka: na email stize link za postavljanje nove lozinke.
+    //Odgovor je uvek isti, da se ne bi otkrivalo koji emailovi imaju nalog.
+    @PostMapping("/lozinka/zaboravljena")
+    public PorukaOdgovor zaboravljenaLozinka(@Valid @RequestBody ZaboravljenaLozinkaZahtev zahtev) {
+        lozinkaService.posaljiLinkZaReset(zahtev.email());
+        return new PorukaOdgovor("Ako postoji aktiviran nalog sa ovim emailom, poslat je link za promenu lozinke.");
+    }
+
+    //Poziva ga stranica veb aplikacije na koju vodi link iz mejla
+    @PostMapping("/lozinka/reset")
+    public PorukaOdgovor resetLozinke(@Valid @RequestBody ResetLozinkeZahtev zahtev) {
+        lozinkaService.resetuj(zahtev);
+        return new PorukaOdgovor("Lozinka je promenjena. Sada se mozete prijaviti novom lozinkom.");
     }
 }
