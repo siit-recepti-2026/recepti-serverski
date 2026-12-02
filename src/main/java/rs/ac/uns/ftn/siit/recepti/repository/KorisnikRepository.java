@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Query;
 import rs.ac.uns.ftn.siit.recepti.model.Korisnik;
 import rs.ac.uns.ftn.siit.recepti.model.enums.UlogaKorisnika;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface KorisnikRepository extends JpaRepository<Korisnik, Long> {
@@ -14,6 +15,8 @@ public interface KorisnikRepository extends JpaRepository<Korisnik, Long> {
     boolean existsByEmailIgnoreCase(String email);
 
     boolean existsByUloga(UlogaKorisnika uloga);
+
+    List<Korisnik> findAllByUlogaAndAktiviranTrue(UlogaKorisnika uloga);
 
     Optional<Korisnik> findByEmailIgnoreCase(String email);
 
