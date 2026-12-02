@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import rs.ac.uns.ftn.siit.recepti.validation.IspravnaLozinka;
 
 public record RegistracijaZahtev(
         @NotBlank(message = "Korisnicko ime je obavezno")
@@ -19,11 +20,7 @@ public record RegistracijaZahtev(
         @Size(max = 255, message = "Email moze imati najvise 255 karaktera")
         String email,
 
-        //BCrypt uzima u obzir najvise 72 bajta, zato je to gornja granica
-        @NotBlank(message = "Lozinka je obavezna")
-        @Size(min = 8, max = 72, message = "Lozinka mora imati od 8 do 72 karaktera")
-        @Pattern(regexp = "^(?=.*\\p{L})(?=.*\\d).+$",
-                message = "Lozinka mora sadrzati bar jedno slovo i bar jedan broj")
+        @IspravnaLozinka
         String lozinka,
 
         @NotNull(message = "Region je obavezan")
