@@ -52,6 +52,11 @@ public class GlobalExceptionHandler {
         return odgovor(HttpStatus.BAD_REQUEST, e.getMessage(), Map.of());
     }
 
+    @ExceptionHandler(NeispravnoPoljeException.class)
+    public ResponseEntity<GreskaOdgovor> neispravnoPolje(NeispravnoPoljeException e) {
+        return odgovor(HttpStatus.BAD_REQUEST, e.getMessage(), Map.of(e.getPolje(), e.getMessage()));
+    }
+
     @ExceptionHandler(NeuspesnaPrijavaException.class)
     public ResponseEntity<GreskaOdgovor> neuspesnaPrijava(NeuspesnaPrijavaException e) {
         return odgovor(HttpStatus.UNAUTHORIZED, e.getMessage(), Map.of());
