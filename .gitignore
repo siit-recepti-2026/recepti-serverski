@@ -1,9 +1,8 @@
 HELP.md
-.gradle
-build/
-!gradle/wrapper/gradle-wrapper.jar
-!**/src/main/**/build/
-!**/src/test/**/build/
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
 
 ### STS ###
 .apt_generated
@@ -35,6 +34,9 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Otpremljene slike (cuvaju se na disku servera, ne u repozitorijumu) ###
+uploads/
 
 ### Lokalna podesavanja sa lozinkama (ne commitovati) ###
 application-local.properties
