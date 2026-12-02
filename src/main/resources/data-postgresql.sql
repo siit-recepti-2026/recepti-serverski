@@ -477,4 +477,34 @@ ON CONFLICT DO NOTHING;
 INSERT INTO pocetni_unosi (oznaka)
 VALUES ('T-19')
     ON CONFLICT (oznaka) DO NOTHING;
+
+
+-- T-27 Test evidencija namirnica za prezentaciju: namirnice koje marko ima kod kuce.
+-- Soli namerno nema: na prezentaciji se So dodaje uzivo, pa se na pocetnoj pojavi Kaprese salata.
+-- Rok trajanja je relativan (danas plus broj dana). Stavka se ne dodaje ako je marko vec ima.
+INSERT INTO stavka_evidencije (
+    kolicina, merna_jedinica, brend, rok_trajanja, obavestenje_poslato, vlasnik_id, namirnica_id
+)
+SELECT podaci.kolicina, podaci.jedinica, podaci.brend, CURRENT_DATE + podaci.dana, FALSE,
+       korisnik.id, namirnica.id
+FROM (VALUES
+          ('Paradajz', 4, 'KOMAD', NULL, 6),
+          ('Mocarela', 250, 'GRAM', NULL, 10),
+          ('Maslinovo ulje', 500, 'MILILITAR', NULL, 300),
+          ('Bosiljak', NULL, NULL, NULL, NULL),
+          ('Mleko', 1, 'LITAR', 'Imlek', 4),
+          ('Vegeta', NULL, NULL, NULL, NULL)
+     ) AS podaci(namirnica, kolicina, jedinica, brend, dana)
+         JOIN korisnik ON korisnik.korisnicko_ime = 'marko'
+         JOIN namirnica ON namirnica.naziv = podaci.namirnica
+WHERE NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'T-27')
+  AND NOT EXISTS (
+    SELECT 1 FROM stavka_evidencije AS postojeca
+    WHERE postojeca.vlasnik_id = korisnik.id AND postojeca.namirnica_id = namirnica.id);
+
+-- Oznaka se upisuje poslednja, pa se blok izvrsava samo pri prvom pokretanju
+INSERT INTO pocetni_unosi (oznaka)
+VALUES ('T-27')
+    ON CONFLICT (oznaka) DO NOTHING;
+
 COMMIT;
