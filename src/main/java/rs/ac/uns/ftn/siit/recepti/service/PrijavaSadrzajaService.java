@@ -17,6 +17,7 @@ import rs.ac.uns.ftn.siit.recepti.repository.PrijavaRepository;
 import rs.ac.uns.ftn.siit.recepti.repository.ReceptRepository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 //Prijave neprikladnog sadrzaja (recept ili fotografija); prijava na sistem je u PrijavaService
 @Service
@@ -65,5 +66,25 @@ public class PrijavaSadrzajaService {
             throw new KonfliktException("fotografijaId", "Ovu fotografiju ste vec prijavili");
         }
         return fotografija;
+    }
+
+    //Prijave korisnika sa statusom, od najnovije (S2-12)
+    @Transactional(readOnly = true)
+    public List<PrijavaSadrzajaOdgovor> moje(Long korisnikId) {
+        return prijavaRepository.findByPodnosilacIdOrderByDatumPodnosenjaDesc(korisnikId).stream()
+                .map(PrijavaSadrzajaOdgovor::od)
+                .toList();
+    }
+
+    //Prijava se povlaci samo dok je nova; posle odluke administratora vise ne moze
+    @Transactional
+    public PrijavaSadrzajaOdgovor povuci(Long korisnikId, Long id) {
+        Prijava prijava = prijavaRepository.findByIdAndPodnosilacId(id, korisnikId)
+                .orElseThrow(() -> new NijePronadjenoException("Prijava nije pronadjena"));
+        if (prijava.getStatus() != StatusPrijave.NOVA) {
+            throw new KonfliktException("status", "Prijava se moze povuci samo dok je nova");
+        }
+        prijava.setStatus(StatusPrijave.POVUCENA);
+        return PrijavaSadrzajaOdgovor.od(prijava);
     }
 }
