@@ -3,9 +3,11 @@ package rs.ac.uns.ftn.siit.recepti.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.ac.uns.ftn.siit.recepti.dto.DetaljiPredlogaKategorije;
 import rs.ac.uns.ftn.siit.recepti.dto.PredlogKategorijeZahtev;
 import rs.ac.uns.ftn.siit.recepti.exception.NeispravanZahtevException;
 import rs.ac.uns.ftn.siit.recepti.exception.NeuspesnaPrijavaException;
+import rs.ac.uns.ftn.siit.recepti.exception.NijePronadjenoException;
 import rs.ac.uns.ftn.siit.recepti.model.Namirnica;
 import rs.ac.uns.ftn.siit.recepti.model.Notifikacija;
 import rs.ac.uns.ftn.siit.recepti.model.PredlogKategorije;
@@ -25,6 +27,13 @@ public class PredlogKategorijeService {
     private final NamirnicaRepository namirnice;
     private final KorisnikRepository korisnici;
     private final NotifikacijaRepository notifikacije;
+
+    @Transactional(readOnly = true)
+    public DetaljiPredlogaKategorije detalji(long korisnikId, long id) {
+        return predlozi.findByIdAndPodnosilac_Id(id, korisnikId)
+                .map(DetaljiPredlogaKategorije::od)
+                .orElseThrow(() -> new NijePronadjenoException("Predlog nije pronađen."));
+    }
 
     @Transactional
     public long podnesi(long korisnikId, PredlogKategorijeZahtev zahtev) {
