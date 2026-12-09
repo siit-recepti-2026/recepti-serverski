@@ -15,7 +15,6 @@ import rs.ac.uns.ftn.siit.recepti.model.enums.TipNotifikacije;
 import rs.ac.uns.ftn.siit.recepti.model.enums.UlogaKorisnika;
 import rs.ac.uns.ftn.siit.recepti.repository.KorisnikRepository;
 import rs.ac.uns.ftn.siit.recepti.repository.NamirnicaRepository;
-import rs.ac.uns.ftn.siit.recepti.repository.NotifikacijaRepository;
 import rs.ac.uns.ftn.siit.recepti.repository.PredlogKategorijeRepository;
 
 import java.time.LocalDateTime;
@@ -26,7 +25,7 @@ public class PredlogKategorijeService {
     private final PredlogKategorijeRepository predlozi;
     private final NamirnicaRepository namirnice;
     private final KorisnikRepository korisnici;
-    private final NotifikacijaRepository notifikacije;
+    private final NotifikacijaService notifikacije;
 
     @Transactional(readOnly = true)
     public DetaljiPredlogaKategorije detalji(long korisnikId, long id) {
@@ -62,7 +61,7 @@ public class PredlogKategorijeService {
             notifikacija.setVremeKreiranja(sada);
             notifikacija.setIdSadrzaja(id);
             notifikacija.setPrimalac(administrator);
-            notifikacije.save(notifikacija);
+            notifikacije.sacuvaj(notifikacija);
         }
         return id;
     }
