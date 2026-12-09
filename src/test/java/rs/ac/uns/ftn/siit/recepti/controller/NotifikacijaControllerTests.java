@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
@@ -14,6 +15,7 @@ import java.time.LocalDateTime;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -67,6 +69,30 @@ class NotifikacijaControllerTests {
     @Test
     void zahtevaPrijavu() throws Exception {
         mvc.perform(get("/api/notifikacije")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void samoPrimalacMozeDaPromeniStatusIUcitaGaPonovo() throws Exception {
+        Long admin = jdbc.queryForObject("select id from korisnik where korisnicko_ime = 'admin'", Long.class);
+        sacuvaj(admin, "Promena statusa", LocalDateTime.now());
+        Long id = jdbc.queryForObject(
+                "select id from notifikacija where naslov = 'Promena statusa'", Long.class);
+
+        mvc.perform(patch("/api/notifikacije/{id}", id)
+                        .with(jwt().jwt(token -> token.claim(JwtService.CLAIM_ID, admin + 1000)))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"procitana\":true}"))
+                .andExpect(status().isNotFound());
+
+        for (boolean procitana : new boolean[] {true, false}) {
+            mvc.perform(patch("/api/notifikacije/{id}", id)
+                            .with(jwt().jwt(token -> token.claim(JwtService.CLAIM_ID, admin)))
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"procitana\":" + procitana + "}"))
+                    .andExpect(status().isNoContent());
+            mvc.perform(get("/api/notifikacije")
+                            .with(jwt().jwt(token -> token.claim(JwtService.CLAIM_ID, admin))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].procitana").value(procitana));
+        }
     }
 
     private void sacuvaj(long primalac, String naslov, LocalDateTime vreme) {
