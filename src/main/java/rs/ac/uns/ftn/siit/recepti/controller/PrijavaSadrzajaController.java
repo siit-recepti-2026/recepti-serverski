@@ -5,15 +5,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import rs.ac.uns.ftn.siit.recepti.dto.PrijavaSadrzajaOdgovor;
 import rs.ac.uns.ftn.siit.recepti.dto.PrijavaSadrzajaZahtev;
 import rs.ac.uns.ftn.siit.recepti.service.JwtService;
 import rs.ac.uns.ftn.siit.recepti.service.PrijavaSadrzajaService;
+
+import java.util.List;
 
 //Prijave neprikladnog sadrzaja; podnosilac je uvek prijavljeni korisnik iz tokena
 @RestController
@@ -32,5 +30,15 @@ public class PrijavaSadrzajaController {
 
     private Long korisnikId(Jwt jwt) {
         return ((Number) jwt.getClaim(JwtService.CLAIM_ID)).longValue();
+    }
+
+    @GetMapping("/moje")
+    public List<PrijavaSadrzajaOdgovor> moje(@AuthenticationPrincipal Jwt jwt) {
+        return prijavaSadrzajaService.moje(korisnikId(jwt));
+    }
+
+    @PostMapping("/{id}/povlacenje")
+    public PrijavaSadrzajaOdgovor povuci(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return prijavaSadrzajaService.povuci(korisnikId(jwt), id);
     }
 }
