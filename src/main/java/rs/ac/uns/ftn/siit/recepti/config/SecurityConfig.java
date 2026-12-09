@@ -50,6 +50,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/recepti/{id:\\d+}").permitAll()
                         //Predefinisana lista namirnica je javna (izbor u formama, pretraga po namirnicama)
                         .requestMatchers(HttpMethod.GET, "/api/namirnice").permitAll()
+                        //Isto vazi za tipove jela, obroka i ishrane
+                        .requestMatchers(HttpMethod.GET, "/api/tipovi-recepta").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMINISTRATOR")
                         //Spring prosledjuje greske (npr. 404 za nepostojecu adresu) na /error;
                         //bez ovoga neprijavljen korisnik umesto prave greske dobija 401
