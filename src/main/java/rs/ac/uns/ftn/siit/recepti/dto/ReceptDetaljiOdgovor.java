@@ -24,8 +24,8 @@ public record ReceptDetaljiOdgovor(
         List<String> alergeni,
         int brojPorcija,
         int ukupnoVremePripremeMin,
-        String glavnaFotografija,
-        List<String> dodatneFotografije,
+        SlikaOdgovor glavnaFotografija,
+        List<SlikaOdgovor> dodatneFotografije,
         String videoUrl,
         String prica,
         LokacijaOdgovor poreklo,
@@ -54,10 +54,10 @@ public record ReceptDetaljiOdgovor(
                         .toList(),
                 recept.getBrojPorcija(),
                 recept.getUkupnoVremePripremeMin(),
-                recept.getGlavnaFotografija().getUrl(),
+                SlikaOdgovor.od(recept.getGlavnaFotografija()),
                 recept.getDodatneFotografije().stream()
                         .filter(fotografija -> !fotografija.isUklonjena())
-                        .map(Fotografija::getUrl)
+                        .map(SlikaOdgovor::od)
                         .toList(),
                 recept.getVideoUrl(),
                 recept.getPrica(),

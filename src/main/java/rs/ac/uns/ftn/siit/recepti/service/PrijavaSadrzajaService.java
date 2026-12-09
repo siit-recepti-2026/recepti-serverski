@@ -1,0 +1,69 @@
+package rs.ac.uns.ftn.siit.recepti.service;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import rs.ac.uns.ftn.siit.recepti.dto.PrijavaSadrzajaOdgovor;
+import rs.ac.uns.ftn.siit.recepti.dto.PrijavaSadrzajaZahtev;
+import rs.ac.uns.ftn.siit.recepti.exception.KonfliktException;
+import rs.ac.uns.ftn.siit.recepti.exception.NijePronadjenoException;
+import rs.ac.uns.ftn.siit.recepti.model.Fotografija;
+import rs.ac.uns.ftn.siit.recepti.model.Prijava;
+import rs.ac.uns.ftn.siit.recepti.model.Recept;
+import rs.ac.uns.ftn.siit.recepti.model.enums.StatusPrijave;
+import rs.ac.uns.ftn.siit.recepti.repository.FotografijaRepository;
+import rs.ac.uns.ftn.siit.recepti.repository.KorisnikRepository;
+import rs.ac.uns.ftn.siit.recepti.repository.PrijavaRepository;
+import rs.ac.uns.ftn.siit.recepti.repository.ReceptRepository;
+
+import java.time.LocalDateTime;
+
+//Prijave neprikladnog sadrzaja (recept ili fotografija); prijava na sistem je u PrijavaService
+@Service
+@RequiredArgsConstructor
+public class PrijavaSadrzajaService {
+
+    private final PrijavaRepository prijavaRepository;
+    private final ReceptRepository receptRepository;
+    private final FotografijaRepository fotografijaRepository;
+    private final KorisnikRepository korisnikRepository;
+
+    @Transactional
+    public PrijavaSadrzajaOdgovor prijavi(Long korisnikId, PrijavaSadrzajaZahtev zahtev) {
+        Prijava prijava = new Prijava();
+        if (zahtev.receptId() != null) {
+            prijava.setPrijavljenRecept(receptZaPrijavu(korisnikId, zahtev.receptId()));
+        } else {
+            prijava.setPrijavljenaFotografija(fotografijaZaPrijavu(korisnikId, zahtev.fotografijaId()));
+        }
+        prijava.setPodnosilac(korisnikRepository.getReferenceById(korisnikId));
+        prijava.setRazlog(zahtev.razlog().trim());
+        prijava.setDatumPodnosenja(LocalDateTime.now());
+        prijava.setStatus(StatusPrijave.NOVA);
+        return PrijavaSadrzajaOdgovor.od(prijavaRepository.save(prijava));
+    }
+
+    //Recept mora da postoji i da nije uklonjen; korisnik ga ne prijavljuje ponovo dok mu je prijava nova
+    private Recept receptZaPrijavu(Long korisnikId, Long receptId) {
+        Recept recept = receptRepository.findById(receptId)
+                .filter(r -> !r.isUklonjen())
+                .orElseThrow(() -> new NijePronadjenoException("Recept nije pronadjen"));
+        if (prijavaRepository.existsByPodnosilacIdAndPrijavljenReceptIdAndStatus(
+                korisnikId, receptId, StatusPrijave.NOVA)) {
+            throw new KonfliktException("receptId", "Ovaj recept ste vec prijavili");
+        }
+        return recept;
+    }
+
+    //Isto pravilo za fotografiju
+    private Fotografija fotografijaZaPrijavu(Long korisnikId, Long fotografijaId) {
+        Fotografija fotografija = fotografijaRepository.findById(fotografijaId)
+                .filter(f -> !f.isUklonjena())
+                .orElseThrow(() -> new NijePronadjenoException("Fotografija nije pronadjena"));
+        if (prijavaRepository.existsByPodnosilacIdAndPrijavljenaFotografijaIdAndStatus(
+                korisnikId, fotografijaId, StatusPrijave.NOVA)) {
+            throw new KonfliktException("fotografijaId", "Ovu fotografiju ste vec prijavili");
+        }
+        return fotografija;
+    }
+}
