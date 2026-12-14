@@ -23,4 +23,8 @@ public interface PrijavaRepository extends JpaRepository<Prijava, Long> {
 
     //Prijava samo ako je podneo ovaj korisnik
     Optional<Prijava> findByIdAndPodnosilacId(Long id, Long podnosilacId);
+
+    //Da li korisnik vec ima prijavu ovog komentara sa datim statusom
+    boolean existsByPodnosilacIdAndPrijavljenKomentarIdAndStatus(
+            Long podnosilacId, Long komentarId, StatusPrijave status);
 }

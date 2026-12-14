@@ -507,4 +507,64 @@ INSERT INTO pocetni_unosi (oznaka)
 VALUES ('T-27')
     ON CONFLICT (oznaka) DO NOTHING;
 
+-- S2-09 Test komentari: diskusija na nekoliko recepata, sa odgovorima u vise nivoa.
+-- Datumi su relativni (NOW() minus broj sati). Prvo se upisuju komentari, pa odgovori, pa odgovori na odgovore,
+-- jer odgovor pronalazi roditelja po receptu i tekstu.
+INSERT INTO komentar (tekst, datum_objave, datum_izmene, uklonjen, autor_id, recept_id, roditelj_id)
+SELECT podaci.tekst, NOW() - podaci.sati * INTERVAL '1 hour', NULL, FALSE, korisnik.id, recept.id, NULL
+FROM (VALUES
+    ('Kaprese salata', 'marko', 'Odlično osveženje za leto, a gotovo je za deset minuta.', 70),
+    ('Kaprese salata', 'jelena', 'Da li može i sa burratom umesto mocarele?', 30),
+    ('Palačinke', 'marko', 'Probao sam sa malo mineralne vode u smesi, ispadnu baš tanke.', 100),
+    ('Pica margarita', 'ana', 'Koliko dugo testo treba da odstoji?', 50),
+    ('Pileća supa', 'jelena', 'Prava nedeljna supa, isto kao kod moje mame.', 20)
+    ) AS podaci(recept, korisnik, tekst, sati)
+    JOIN recept ON recept.naziv = podaci.recept
+    JOIN korisnik AS autor ON autor.id = recept.autor_id AND autor.email LIKE '%@recepti.test'
+    JOIN korisnik ON korisnik.korisnicko_ime = podaci.korisnik
+WHERE NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-09');
+
+-- Odgovori na komentare
+INSERT INTO komentar (tekst, datum_objave, datum_izmene, uklonjen, autor_id, recept_id, roditelj_id)
+SELECT podaci.tekst, NOW() - podaci.sati * INTERVAL '1 hour', NULL, FALSE, korisnik.id, recept.id, roditelj.id
+FROM (VALUES
+    ('Kaprese salata', 'ana', 'Odlično osveženje za leto, a gotovo je za deset minuta.',
+    'Hvala! Najbolje je sa domaćim paradajzom.', 60),
+    ('Kaprese salata', 'jelena', 'Odlično osveženje za leto, a gotovo je za deset minuta.',
+    'Slažem se, pravila sam juče za goste.', 40),
+    ('Kaprese salata', 'ana', 'Da li može i sa burratom umesto mocarele?',
+    'Može, samo je dodaj na kraju da ostane kremasta.', 25),
+    ('Palačinke', 'ana', 'Probao sam sa malo mineralne vode u smesi, ispadnu baš tanke.',
+    'Moja baka je radila isto!', 90),
+    ('Pica margarita', 'jelena', 'Koliko dugo testo treba da odstoji?',
+    'Bar sat vremena na toplom, a najbolje preko noći u frižideru.', 45)
+    ) AS podaci(recept, korisnik, roditelj, tekst, sati)
+    JOIN recept ON recept.naziv = podaci.recept
+    JOIN korisnik AS autor ON autor.id = recept.autor_id AND autor.email LIKE '%@recepti.test'
+    JOIN korisnik ON korisnik.korisnicko_ime = podaci.korisnik
+    JOIN komentar AS roditelj ON roditelj.id = (
+    SELECT MIN(k.id) FROM komentar AS k WHERE k.recept_id = recept.id AND k.tekst = podaci.roditelj)
+WHERE NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-09');
+
+-- Odgovori na odgovore (treci nivo)
+INSERT INTO komentar (tekst, datum_objave, datum_izmene, uklonjen, autor_id, recept_id, roditelj_id)
+SELECT podaci.tekst, NOW() - podaci.sati * INTERVAL '1 hour', NULL, FALSE, korisnik.id, recept.id, roditelj.id
+FROM (VALUES
+    ('Kaprese salata', 'marko', 'Hvala! Najbolje je sa domaćim paradajzom.',
+    'Imam ga u bašti, sledeći put probam sa njim.', 55),
+    ('Pica margarita', 'ana', 'Bar sat vremena na toplom, a najbolje preko noći u frižideru.',
+    'Hvala, probaću preko noći.', 44)
+    ) AS podaci(recept, korisnik, roditelj, tekst, sati)
+    JOIN recept ON recept.naziv = podaci.recept
+    JOIN korisnik AS autor ON autor.id = recept.autor_id AND autor.email LIKE '%@recepti.test'
+    JOIN korisnik ON korisnik.korisnicko_ime = podaci.korisnik
+    JOIN komentar AS roditelj ON roditelj.id = (
+    SELECT MIN(k.id) FROM komentar AS k WHERE k.recept_id = recept.id AND k.tekst = podaci.roditelj)
+WHERE NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-09');
+
+-- Oznaka se upisuje poslednja, pa se blok izvrsava samo pri prvom pokretanju
+INSERT INTO pocetni_unosi (oznaka)
+VALUES ('S2-09')
+    ON CONFLICT (oznaka) DO NOTHING;
+
 COMMIT;
