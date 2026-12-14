@@ -12,6 +12,7 @@ public interface KomentarRepository extends JpaRepository<Komentar, Long> {
 
     //Svi vidljivi komentari i odgovori recepta zajedno sa autorom, od najstarijeg; stablo se slaze u servisu
     @Query("select k from Komentar k join fetch k.autor a left join fetch a.profilnaSlika "
+            + "left join fetch k.fotografije "
             + "where k.recept.id = :receptId and k.uklonjen = false order by k.datumObjave asc")
     List<Komentar> vidljiviZaRecept(@Param("receptId") Long receptId);
 
