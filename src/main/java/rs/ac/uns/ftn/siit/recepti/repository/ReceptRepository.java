@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import rs.ac.uns.ftn.siit.recepti.model.Recept;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ReceptRepository extends JpaRepository<Recept, Long> {
 
@@ -26,4 +27,7 @@ public interface ReceptRepository extends JpaRepository<Recept, Long> {
             order by r.datumObjave desc
             """)
     List<Recept> moguZaPripremu(@Param("korisnikId") Long korisnikId, Pageable pageable);
+
+    //Recept cija je ovo glavna fotografija (fotografija ne zna da je necija glavna, veza je samo u receptu)
+    Optional<Recept> findFirstByGlavnaFotografijaId(Long fotografijaId);
 }
