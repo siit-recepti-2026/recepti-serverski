@@ -12,7 +12,12 @@ import rs.ac.uns.ftn.siit.recepti.model.Recept;
 import rs.ac.uns.ftn.siit.recepti.repository.KomentarRepository;
 import rs.ac.uns.ftn.siit.recepti.repository.KorisnikRepository;
 import rs.ac.uns.ftn.siit.recepti.repository.ReceptRepository;
+import rs.ac.uns.ftn.siit.recepti.exception.NeispravnoPoljeException;
+import rs.ac.uns.ftn.siit.recepti.model.Fotografija;
+import rs.ac.uns.ftn.siit.recepti.repository.FotografijaRepository;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,6 +33,7 @@ public class KomentarService {
     private final KomentarRepository komentarRepository;
     private final ReceptRepository receptRepository;
     private final KorisnikRepository korisnikRepository;
+    private final FotografijaRepository fotografijaRepository;
 
     //Komentari recepta kao stablo; redosled vazi za komentare prvog nivoa, odgovori su uvek od najstarijeg
     @Transactional(readOnly = true)
@@ -71,7 +77,9 @@ public class KomentarService {
         komentar.setAutor(korisnikRepository.getReferenceById(korisnikId));
         komentar.setTekst(zahtev.tekst().trim());
         komentar.setDatumObjave(LocalDateTime.now());
-        return KomentarOdgovor.od(komentarRepository.save(komentar));
+        Komentar sacuvan = komentarRepository.save(komentar);
+        dodajFotografije(sacuvan, zahtev.fotografijeIds());
+        return KomentarOdgovor.od(sacuvan);
     }
 
     @Transactional
@@ -91,6 +99,26 @@ public class KomentarService {
     public void ukloniSaOdgovorima(Komentar komentar) {
         komentar.setUklonjen(true);
         komentar.getOdgovori().forEach(this::ukloniSaOdgovorima);
+    }
+
+    //Fotografija mora biti otpremljena, neuklonjena i jos nigde iskoriscena (ni u ovom komentaru) (S2-10)
+    private void dodajFotografije(Komentar komentar, List<Long> fotografijeIds) {
+        if (fotografijeIds == null) {
+            return;
+        }
+        Set<Long> iskoriscene = new HashSet<>();
+        for (int i = 0; i < fotografijeIds.size(); i++) {
+            String polje = "fotografijeIds[" + i + "]";
+            Fotografija slika = fotografijaRepository.findById(fotografijeIds.get(i))
+                    .filter(f -> !f.isUklonjena())
+                    .orElseThrow(() -> new NeispravnoPoljeException(polje, "Izabrana fotografija ne postoji"));
+            if (!iskoriscene.add(slika.getId()) || fotografijaRepository.jeZauzeta(slika)) {
+                throw new NeispravnoPoljeException(polje, "Izabrana fotografija je vec iskoriscena");
+            }
+            //Veza se cuva preko fotografije (ona ima kolonu komentar_id), lista u komentaru je samo za odgovor
+            slika.setKomentar(komentar);
+            komentar.getFotografije().add(slika);
+        }
     }
 
     private Recept vidljivRecept(Long receptId) {
