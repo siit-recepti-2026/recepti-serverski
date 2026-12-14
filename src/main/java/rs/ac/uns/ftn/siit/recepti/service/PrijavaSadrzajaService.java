@@ -8,13 +8,11 @@ import rs.ac.uns.ftn.siit.recepti.dto.PrijavaSadrzajaZahtev;
 import rs.ac.uns.ftn.siit.recepti.exception.KonfliktException;
 import rs.ac.uns.ftn.siit.recepti.exception.NijePronadjenoException;
 import rs.ac.uns.ftn.siit.recepti.model.Fotografija;
+import rs.ac.uns.ftn.siit.recepti.model.Komentar;
 import rs.ac.uns.ftn.siit.recepti.model.Prijava;
 import rs.ac.uns.ftn.siit.recepti.model.Recept;
 import rs.ac.uns.ftn.siit.recepti.model.enums.StatusPrijave;
-import rs.ac.uns.ftn.siit.recepti.repository.FotografijaRepository;
-import rs.ac.uns.ftn.siit.recepti.repository.KorisnikRepository;
-import rs.ac.uns.ftn.siit.recepti.repository.PrijavaRepository;
-import rs.ac.uns.ftn.siit.recepti.repository.ReceptRepository;
+import rs.ac.uns.ftn.siit.recepti.repository.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -28,14 +26,17 @@ public class PrijavaSadrzajaService {
     private final ReceptRepository receptRepository;
     private final FotografijaRepository fotografijaRepository;
     private final KorisnikRepository korisnikRepository;
+    private final KomentarRepository komentarRepository;
 
     @Transactional
     public PrijavaSadrzajaOdgovor prijavi(Long korisnikId, PrijavaSadrzajaZahtev zahtev) {
         Prijava prijava = new Prijava();
         if (zahtev.receptId() != null) {
             prijava.setPrijavljenRecept(receptZaPrijavu(korisnikId, zahtev.receptId()));
-        } else {
+        } else if (zahtev.fotografijaId() != null) {
             prijava.setPrijavljenaFotografija(fotografijaZaPrijavu(korisnikId, zahtev.fotografijaId()));
+        } else {
+            prijava.setPrijavljenKomentar(komentarZaPrijavu(korisnikId, zahtev.komentarId()));
         }
         prijava.setPodnosilac(korisnikRepository.getReferenceById(korisnikId));
         prijava.setRazlog(zahtev.razlog().trim());
@@ -66,6 +67,16 @@ public class PrijavaSadrzajaService {
             throw new KonfliktException("fotografijaId", "Ovu fotografiju ste vec prijavili");
         }
         return fotografija;
+    }
+    //Isto pravilo za komentar
+    private Komentar komentarZaPrijavu(Long korisnikId, Long komentarId) {
+        Komentar komentar = komentarRepository.findByIdAndUklonjenFalse(komentarId)
+                .orElseThrow(() -> new NijePronadjenoException("Komentar nije pronadjen"));
+        if (prijavaRepository.existsByPodnosilacIdAndPrijavljenKomentarIdAndStatus(
+                korisnikId, komentarId, StatusPrijave.NOVA)) {
+            throw new KonfliktException("komentarId", "Ovaj komentar ste vec prijavili");
+        }
+        return komentar;
     }
 
     //Prijave korisnika sa statusom, od najnovije (S2-12)
