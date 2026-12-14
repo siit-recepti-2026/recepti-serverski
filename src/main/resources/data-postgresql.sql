@@ -567,4 +567,219 @@ INSERT INTO pocetni_unosi (oznaka)
 VALUES ('S2-09')
     ON CONFLICT (oznaka) DO NOTHING;
 
+-- S2-10 Test podaci za diskusiju: korisnici milica i nikola, profilne slike, jos komentara i fotografije uz komentare.
+-- Fajlovi su u src/main/resources/static/slike. Jelena namerno nema profilnu sliku, pa se kod nje prikazuje prvo slovo.
+-- Datumi su relativni (NOW() minus broj sati) i uvek posle objave recepta (pita sa jabukama je objavljena pre jednog dana).
+-- Prvo se upisuju komentari, pa odgovori, pa odgovori na odgovore, jer odgovor pronalazi roditelja po receptu i tekstu.
+
+-- Novi test korisnici; lozinka je lozinka123, kao i za ostale test korisnike
+INSERT INTO korisnik (
+    korisnicko_ime, email, lozinka, uloga, aktiviran, biografija, datum_registracije, region_id
+)
+SELECT podaci.korisnicko_ime, podaci.email, '$2a$10$/W2RV9GIBBWqAMMrdma9IeY2XxsDlv1W4/y70QAfxERQUyMVFHhna',
+       'KORISNIK', TRUE, podaci.biografija, NOW() - INTERVAL '40 days',
+    (SELECT MIN(lokacija.id) FROM lokacija
+    WHERE lokacija.drzava = 'Srbija' AND lokacija.region = podaci.region AND lokacija.grad IS NULL)
+FROM (VALUES
+    ('milica', 'milica@recepti.test', 'Kuvam za porodicu i volim brze recepte za radne dane.', 'Beograd'),
+    ('nikola', 'nikola@recepti.test', 'Planinar koji vikendom eksperimentiše u kuhinji.', 'Južna i Istočna Srbija')
+    ) AS podaci(korisnicko_ime, email, biografija, region)
+WHERE NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-10')
+ON CONFLICT DO NOTHING;
+
+-- Fotografije: profilne slike i slike uz komentare (datum je isti kao datum komentara)
+INSERT INTO fotografija (url, datum_postavljanja, uklonjena)
+SELECT podaci.url, NOW() - podaci.sati * INTERVAL '1 hour', FALSE
+FROM (VALUES
+    ('/slike/profil-marko.jpg', 1500),
+    ('/slike/profil-ana.jpg', 1500),
+    ('/slike/profil-milica.jpg', 900),
+    ('/slike/profil-nikola.jpg', 900),
+    ('/slike/komentar-palacinke-1.jpg', 260),
+    ('/slike/komentar-palacinke-2.jpg', 150),
+    ('/slike/komentar-pileca-supa-1.jpg', 600),
+    ('/slike/komentar-spagete-1.jpg', 500),
+    ('/slike/komentar-spagete-2.jpg', 120),
+    ('/slike/komentar-losos-1.jpg', 400),
+    ('/slike/komentar-kaprese-2.jpg', 170),
+    ('/slike/komentar-kaprese-1.jpg', 160),
+    ('/slike/komentar-pica-1.jpg', 110),
+    ('/slike/komentar-pica-2.jpg', 80),
+    ('/slike/komentar-proja-1.jpg', 60),
+    ('/slike/komentar-proja-2.jpg', 60),
+    ('/slike/komentar-pita-jabuke-2.jpg', 20),
+    ('/slike/komentar-pita-jabuke-1.jpg', 20)
+    ) AS podaci(url, sati)
+WHERE NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-10');
+
+-- Profilne slike; ne menja se slika koju je korisnik vec sam postavio
+UPDATE korisnik
+SET profilna_slika_id = (
+    SELECT MAX(fotografija.id) FROM fotografija
+    WHERE fotografija.url = '/slike/profil-' || korisnik.korisnicko_ime || '.jpg')
+WHERE korisnik.korisnicko_ime IN ('marko', 'ana', 'milica', 'nikola')
+  AND korisnik.email LIKE '%@recepti.test'
+  AND korisnik.profilna_slika_id IS NULL
+  AND NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-10');
+
+-- Komentari
+INSERT INTO komentar (tekst, datum_objave, datum_izmene, uklonjen, autor_id, recept_id, roditelj_id)
+SELECT podaci.tekst, NOW() - podaci.sati * INTERVAL '1 hour', NULL, FALSE, korisnik.id, recept.id, NULL
+FROM (VALUES
+    ('Palačinke', 'jelena', 'Napravila sam ih za doručak, deca su pojela sve za pet minuta!', 260),
+    ('Palačinke', 'nikola', 'Koliko dugo smesa treba da odmori pre pečenja?', 200),
+    ('Palačinke', 'milica', 'Najbolje su sa medom i malo šećera u prahu, preporučujem.', 150),
+    ('Palačinke', 'marko', 'Treći put ih pravim po ovom receptu, nijednom se nisu zalepile za tiganj.', 40),
+    ('Pileća supa', 'ana', 'Kuvala sam je kad sam bila prehlađena, prijala je kao lek.', 600),
+    ('Pileća supa', 'milica', 'Da li može i sa ćurećim mesom?', 300),
+    ('Pileća supa', 'nikola', 'Dodao sam malo đumbira, supa dobije lepu ljutkastu notu.', 90),
+    ('Špagete bolonjeze', 'jelena', 'Sos sam krčkala dva sata kao što piše, vredelo je čekanja.', 500),
+    ('Špagete bolonjeze', 'ana', 'Da li je bolja mlevena junetina ili mešano meso?', 420),
+    ('Špagete bolonjeze', 'nikola', 'Pravio sam za društvo, svi su tražili recept.', 120),
+    ('Špagete bolonjeze', 'milica', 'Malo sam smanjila so i dodala bosiljak, super ispadne.', 60),
+    ('Losos sa krompirom', 'marko', 'Prvi put sam pravio losos i ispao je savršeno.', 400),
+    ('Losos sa krompirom', 'milica', 'Koliko minuta u rerni ako je komad deblji?', 250),
+    ('Losos sa krompirom', 'ana', 'Krompir sa ruzmarinom je hit, napravila sam duplu porciju.', 100),
+    ('Kaprese salata', 'milica', 'Probala sam da dodam spanać i jaje, ispalo je kao pravi ručak.', 170),
+    ('Kaprese salata', 'nikola', 'Da li može balzamiko krem umesto sirćeta?', 130),
+    ('Kaprese salata', 'marko', 'Brza i laka salata, savršena posle treninga.', 20),
+    ('Pica margarita', 'marko', 'Testo je ispalo mekano i vazdušasto, prvi put mi je uspelo.', 110),
+    ('Pica margarita', 'nikola', 'Pekao sam na kamenu za picu na 250 stepeni, ivica je ispala kao iz picerije.', 80),
+    ('Pica margarita', 'milica', 'Može li testo da se zamrzne?', 30),
+    ('Proja', 'jelena', 'Pola smese sam ispekla u kalupu, a od druge polovine sam napravila projice.', 60),
+    ('Proja', 'ana', 'Da li može bez sira, za posni dan?', 40),
+    ('Proja', 'nikola', 'Uz kiselo mleko je ovo savršen doručak.', 15),
+    ('Pita sa jabukama', 'ana', 'Evo kako je izgledalo pre i posle pečenja, cela kuća je mirisala na cimet.', 20),
+    ('Pita sa jabukama', 'marko', 'Koju vrstu jabuka preporučuješ?', 12),
+    ('Pita sa jabukama', 'milica', 'Stavila sam malo manje šećera i bila je taman.', 6)
+    ) AS podaci(recept, korisnik, tekst, sati)
+    JOIN recept ON recept.naziv = podaci.recept
+    JOIN korisnik AS autor ON autor.id = recept.autor_id AND autor.email LIKE '%@recepti.test'
+    JOIN korisnik ON korisnik.korisnicko_ime = podaci.korisnik
+WHERE NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-10');
+
+-- Odgovori na komentare
+INSERT INTO komentar (tekst, datum_objave, datum_izmene, uklonjen, autor_id, recept_id, roditelj_id)
+SELECT podaci.tekst, NOW() - podaci.sati * INTERVAL '1 hour', NULL, FALSE, korisnik.id, recept.id, roditelj.id
+FROM (VALUES
+    ('Palačinke', 'ana', 'Napravila sam ih za doručak, deca su pojela sve za pet minuta!',
+    'Baš mi je drago! Sledeći put probaj sa domaćim džemom.', 250),
+    ('Palačinke', 'ana', 'Koliko dugo smesa treba da odmori pre pečenja?',
+    'Dovoljno je pola sata, a može i preko noći u frižideru.', 190),
+    ('Palačinke', 'jelena', 'Najbolje su sa medom i malo šećera u prahu, preporučujem.',
+    'Med je odlična ideja, probaću sledeći put.', 140),
+    ('Pileća supa', 'marko', 'Kuvala sam je kad sam bila prehlađena, prijala je kao lek.',
+    'Prava supa za zimu, drago mi je da je pomogla.', 590),
+    ('Pileća supa', 'marko', 'Da li može i sa ćurećim mesom?',
+    'Može, samo je kuvaj malo kraće jer je ćuretina mekša.', 290),
+    ('Pileća supa', 'ana', 'Dodao sam malo đumbira, supa dobije lepu ljutkastu notu.',
+    'Đumbir zvuči odlično, moram da probam.', 80),
+    ('Špagete bolonjeze', 'marko', 'Da li je bolja mlevena junetina ili mešano meso?',
+    'Ja uzimam mešano, sos bude sočniji.', 410),
+    ('Špagete bolonjeze', 'jelena', 'Da li je bolja mlevena junetina ili mešano meso?',
+    'Slažem se, sa mešanim mesom je mnogo bolje.', 400),
+    ('Špagete bolonjeze', 'marko', 'Pravio sam za društvo, svi su tražili recept.',
+    'Odlično izgleda! Drago mi je da se svima dopalo.', 110),
+    ('Losos sa krompirom', 'jelena', 'Prvi put sam pravio losos i ispao je savršeno.',
+    'Izgleda baš lepo, svaka čast!', 390),
+    ('Losos sa krompirom', 'jelena', 'Koliko minuta u rerni ako je komad deblji?',
+    'Za deblji komad dodaj još pet do sedam minuta, dok se lako ne odvaja viljuškom.', 240),
+    ('Losos sa krompirom', 'nikola', 'Krompir sa ruzmarinom je hit, napravila sam duplu porciju.',
+    'I kod nas je krompir nestao prvi.', 90),
+    ('Kaprese salata', 'jelena', 'Probala sam da dodam spanać i jaje, ispalo je kao pravi ručak.',
+    'A ja sam napravila varijantu sa fetom i krastavcem, isto je odlična.', 160),
+    ('Kaprese salata', 'ana', 'Probala sam da dodam spanać i jaje, ispalo je kao pravi ručak.',
+    'Sa jajetom nisam nikad probala, sledeći put obavezno.', 155),
+    ('Kaprese salata', 'ana', 'Da li može balzamiko krem umesto sirćeta?',
+    'Može, krem je čak i bolji jer se lepo hvata za paradajz.', 120),
+    ('Pica margarita', 'jelena', 'Pekao sam na kamenu za picu na 250 stepeni, ivica je ispala kao iz picerije.',
+    'Ovo izgleda kao prava napuljska pica!', 70),
+    ('Pica margarita', 'ana', 'Pekao sam na kamenu za picu na 250 stepeni, ivica je ispala kao iz picerije.',
+    'Gde si kupio kamen? I ja razmišljam da ga uzmem.', 65),
+    ('Pica margarita', 'jelena', 'Može li testo da se zamrzne?',
+    'Može, zamrzni ga posle prvog dizanja i odmrzavaj u frižideru.', 25),
+    ('Proja', 'marko', 'Pola smese sam ispekla u kalupu, a od druge polovine sam napravila projice.',
+    'Projice su odlična ideja, idealne su za užinu.', 50),
+    ('Proja', 'marko', 'Da li može bez sira, za posni dan?',
+    'Može, samo dodaj malo više mineralne vode da ne bude suva.', 35),
+    ('Proja', 'milica', 'Uz kiselo mleko je ovo savršen doručak.',
+    'Kod nas isto, proja i kiselo mleko su obavezni vikendom.', 10),
+    ('Pita sa jabukama', 'jelena', 'Evo kako je izgledalo pre i posle pečenja, cela kuća je mirisala na cimet.',
+    'Prelepo izgleda, baš mi je drago!', 18),
+    ('Pita sa jabukama', 'nikola', 'Evo kako je izgledalo pre i posle pečenja, cela kuća je mirisala na cimet.',
+    'Moram ovo da probam, izgleda neodoljivo.', 16),
+    ('Pita sa jabukama', 'jelena', 'Koju vrstu jabuka preporučuješ?',
+    'Najbolje su kiselkaste, na primer ajdared ili greni smit.', 10)
+    ) AS podaci(recept, korisnik, roditelj, tekst, sati)
+    JOIN recept ON recept.naziv = podaci.recept
+    JOIN korisnik AS autor ON autor.id = recept.autor_id AND autor.email LIKE '%@recepti.test'
+    JOIN korisnik ON korisnik.korisnicko_ime = podaci.korisnik
+    JOIN komentar AS roditelj ON roditelj.id = (
+    SELECT MIN(k.id) FROM komentar AS k WHERE k.recept_id = recept.id AND k.tekst = podaci.roditelj)
+WHERE NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-10');
+
+-- Odgovori na odgovore (treci nivo)
+INSERT INTO komentar (tekst, datum_objave, datum_izmene, uklonjen, autor_id, recept_id, roditelj_id)
+SELECT podaci.tekst, NOW() - podaci.sati * INTERVAL '1 hour', NULL, FALSE, korisnik.id, recept.id, roditelj.id
+FROM (VALUES
+    ('Palačinke', 'nikola', 'Dovoljno je pola sata, a može i preko noći u frižideru.',
+    'Hvala, ostaviću je preko noći pa ujutru pečem.', 180),
+    ('Špagete bolonjeze', 'ana', 'Ja uzimam mešano, sos bude sočniji.',
+    'Hvala obojici, kupujem mešano za vikend.', 380),
+    ('Pica margarita', 'nikola', 'Gde si kupio kamen? I ja razmišljam da ga uzmem.',
+    'U prodavnici kućnih aparata, nije skup, a razlika je ogromna.', 60)
+    ) AS podaci(recept, korisnik, roditelj, tekst, sati)
+    JOIN recept ON recept.naziv = podaci.recept
+    JOIN korisnik AS autor ON autor.id = recept.autor_id AND autor.email LIKE '%@recepti.test'
+    JOIN korisnik ON korisnik.korisnicko_ime = podaci.korisnik
+    JOIN komentar AS roditelj ON roditelj.id = (
+    SELECT MIN(k.id) FROM komentar AS k WHERE k.recept_id = recept.id AND k.tekst = podaci.roditelj)
+WHERE NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-10');
+
+-- Fotografije uz komentare; komentar se pronalazi po receptu i tekstu
+UPDATE fotografija
+SET komentar_id = komentar.id
+    FROM (VALUES
+    ('/slike/komentar-palacinke-1.jpg', 'Palačinke',
+    'Napravila sam ih za doručak, deca su pojela sve za pet minuta!'),
+    ('/slike/komentar-palacinke-2.jpg', 'Palačinke',
+    'Najbolje su sa medom i malo šećera u prahu, preporučujem.'),
+    ('/slike/komentar-pileca-supa-1.jpg', 'Pileća supa',
+    'Kuvala sam je kad sam bila prehlađena, prijala je kao lek.'),
+    ('/slike/komentar-spagete-1.jpg', 'Špagete bolonjeze',
+    'Sos sam krčkala dva sata kao što piše, vredelo je čekanja.'),
+    ('/slike/komentar-spagete-2.jpg', 'Špagete bolonjeze',
+    'Pravio sam za društvo, svi su tražili recept.'),
+    ('/slike/komentar-losos-1.jpg', 'Losos sa krompirom',
+    'Prvi put sam pravio losos i ispao je savršeno.'),
+    ('/slike/komentar-kaprese-2.jpg', 'Kaprese salata',
+    'Probala sam da dodam spanać i jaje, ispalo je kao pravi ručak.'),
+    ('/slike/komentar-kaprese-1.jpg', 'Kaprese salata',
+    'A ja sam napravila varijantu sa fetom i krastavcem, isto je odlična.'),
+    ('/slike/komentar-pica-1.jpg', 'Pica margarita',
+    'Testo je ispalo mekano i vazdušasto, prvi put mi je uspelo.'),
+    ('/slike/komentar-pica-2.jpg', 'Pica margarita',
+    'Pekao sam na kamenu za picu na 250 stepeni, ivica je ispala kao iz picerije.'),
+    ('/slike/komentar-proja-1.jpg', 'Proja',
+    'Pola smese sam ispekla u kalupu, a od druge polovine sam napravila projice.'),
+    ('/slike/komentar-proja-2.jpg', 'Proja',
+    'Pola smese sam ispekla u kalupu, a od druge polovine sam napravila projice.'),
+    ('/slike/komentar-pita-jabuke-2.jpg', 'Pita sa jabukama',
+    'Evo kako je izgledalo pre i posle pečenja, cela kuća je mirisala na cimet.'),
+    ('/slike/komentar-pita-jabuke-1.jpg', 'Pita sa jabukama',
+    'Evo kako je izgledalo pre i posle pečenja, cela kuća je mirisala na cimet.')
+    ) AS podaci(url, recept, tekst)
+    JOIN recept ON recept.naziv = podaci.recept
+    JOIN korisnik AS autor ON autor.id = recept.autor_id AND autor.email LIKE '%@recepti.test'
+    JOIN komentar ON komentar.id = (
+    SELECT MIN(k.id) FROM komentar AS k WHERE k.recept_id = recept.id AND k.tekst = podaci.tekst)
+WHERE fotografija.url = podaci.url
+  AND fotografija.komentar_id IS NULL
+  AND NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-10');
+
+-- Oznaka se upisuje poslednja, pa se ceo blok izvrsava samo pri prvom pokretanju
+INSERT INTO pocetni_unosi (oznaka)
+VALUES ('S2-10')
+    ON CONFLICT (oznaka) DO NOTHING;
+
 COMMIT;

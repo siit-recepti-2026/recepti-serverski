@@ -5,12 +5,14 @@ import rs.ac.uns.ftn.siit.recepti.model.Komentar;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
-//Komentar sa odgovorima; autorSlika je putanja profilne slike autora ili null (S2-09)
+//Komentar sa odgovorima; autorSlika je putanja profilne slike autora ili null (S2-09), fotografije su uz komentar (S2-10)
 public record KomentarOdgovor(
         Long id,
         String tekst,
+        List<SlikaOdgovor> fotografije,
         String autor,
         String autorSlika,
         LocalDateTime datumObjave,
@@ -26,6 +28,11 @@ public record KomentarOdgovor(
         return new KomentarOdgovor(
                 komentar.getId(),
                 komentar.getTekst(),
+                komentar.getFotografije().stream()
+                        .filter(f -> !f.isUklonjena())
+                        .sorted(Comparator.comparing(Fotografija::getId))
+                        .map(SlikaOdgovor::od)
+                        .toList(),
                 komentar.getAutor().getKorisnickoIme(),
                 autorSlika,
                 komentar.getDatumObjave(),
