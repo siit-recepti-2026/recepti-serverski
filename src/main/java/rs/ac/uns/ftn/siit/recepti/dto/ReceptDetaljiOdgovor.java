@@ -54,7 +54,10 @@ public record ReceptDetaljiOdgovor(
                         .toList(),
                 recept.getBrojPorcija(),
                 recept.getUkupnoVremePripremeMin(),
-                SlikaOdgovor.od(recept.getGlavnaFotografija()),
+                //Glavna fotografija koju je administrator uklonio (S2-14) ide bez putanje, pa klijent prikazuje "Bez slike"
+                recept.getGlavnaFotografija().isUklonjena()
+                        ? new SlikaOdgovor(recept.getGlavnaFotografija().getId(), null)
+                        : SlikaOdgovor.od(recept.getGlavnaFotografija()),
                 recept.getDodatneFotografije().stream()
                         .filter(fotografija -> !fotografija.isUklonjena())
                         .map(SlikaOdgovor::od)
