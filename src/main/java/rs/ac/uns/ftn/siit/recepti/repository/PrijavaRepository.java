@@ -1,6 +1,7 @@
 package rs.ac.uns.ftn.siit.recepti.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import rs.ac.uns.ftn.siit.recepti.model.Prijava;
 import rs.ac.uns.ftn.siit.recepti.model.enums.StatusPrijave;
 
@@ -27,4 +28,15 @@ public interface PrijavaRepository extends JpaRepository<Prijava, Long> {
     //Da li korisnik vec ima prijavu ovog komentara sa datim statusom
     boolean existsByPodnosilacIdAndPrijavljenKomentarIdAndStatus(
             Long podnosilacId, Long komentarId, StatusPrijave status);
+
+    //Sve prijave za administratora, od najnovije, sa podnosiocem i prijavljenim sadrzajem u istom upitu (S2-13)
+    @Query("""
+            select p from Prijava p
+            join fetch p.podnosilac
+            left join fetch p.prijavljenRecept
+            left join fetch p.prijavljenKomentar
+            left join fetch p.prijavljenaFotografija
+            order by p.datumPodnosenja desc, p.id desc
+            """)
+    List<Prijava> sveZaAdministratora();
 }

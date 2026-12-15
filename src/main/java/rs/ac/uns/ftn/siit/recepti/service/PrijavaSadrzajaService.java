@@ -27,6 +27,7 @@ public class PrijavaSadrzajaService {
     private final FotografijaRepository fotografijaRepository;
     private final KorisnikRepository korisnikRepository;
     private final KomentarRepository komentarRepository;
+    private final MestoSadrzajaService mestoSadrzajaService;
 
     @Transactional
     public PrijavaSadrzajaOdgovor prijavi(Long korisnikId, PrijavaSadrzajaZahtev zahtev) {
@@ -42,7 +43,7 @@ public class PrijavaSadrzajaService {
         prijava.setRazlog(zahtev.razlog().trim());
         prijava.setDatumPodnosenja(LocalDateTime.now());
         prijava.setStatus(StatusPrijave.NOVA);
-        return PrijavaSadrzajaOdgovor.od(prijavaRepository.save(prijava));
+        return odgovor(prijavaRepository.save(prijava));
     }
 
     //Recept mora da postoji i da nije uklonjen; korisnik ga ne prijavljuje ponovo dok mu je prijava nova
@@ -83,7 +84,7 @@ public class PrijavaSadrzajaService {
     @Transactional(readOnly = true)
     public List<PrijavaSadrzajaOdgovor> moje(Long korisnikId) {
         return prijavaRepository.findByPodnosilacIdOrderByDatumPodnosenjaDesc(korisnikId).stream()
-                .map(PrijavaSadrzajaOdgovor::od)
+                .map(this::odgovor)
                 .toList();
     }
 
@@ -96,6 +97,10 @@ public class PrijavaSadrzajaService {
             throw new KonfliktException("status", "Prijava se moze povuci samo dok je nova");
         }
         prijava.setStatus(StatusPrijave.POVUCENA);
-        return PrijavaSadrzajaOdgovor.od(prijava);
+        return odgovor(prijava);
+    }
+
+    private PrijavaSadrzajaOdgovor odgovor(Prijava prijava) {
+        return PrijavaSadrzajaOdgovor.od(prijava, mestoSadrzajaService.odredi(prijava));
     }
 }

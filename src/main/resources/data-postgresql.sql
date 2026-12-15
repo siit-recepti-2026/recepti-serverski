@@ -782,4 +782,60 @@ INSERT INTO pocetni_unosi (oznaka)
 VALUES ('S2-10')
     ON CONFLICT (oznaka) DO NOTHING;
 
+-- S2-13 Test prijave za pregled prijava (administrator): prijave recepta, komentara i fotografija, vecina aktivnih.
+-- Sadrzaj je iz blokova T-19, S2-09 i S2-10; prijava je uvek posle objave prijavljenog sadrzaja.
+-- O aktivnim prijavama se odlucuje uzivo (S2-14), zato nijedna nije prihvacena.
+
+-- Prijave recepata
+INSERT INTO prijava (razlog, datum_podnosenja, status, razlog_odbijanja, datum_obrade,
+                     podnosilac_id, prijavljen_recept_id, prijavljen_komentar_id, prijavljena_fotografija_id)
+SELECT podaci.razlog, NOW() - podaci.sati * INTERVAL '1 hour', podaci.status, podaci.razlog_odbijanja,
+    NOW() - podaci.sati_obrade * INTERVAL '1 hour', podnosilac.id, recept.id, NULL, NULL
+FROM (VALUES
+    ('ana', 'Proja', 'Recept je kopiran sa drugog sajta bez navođenja izvora.', 30, 'NOVA', NULL, NULL),
+    ('nikola', 'Palačinke', 'Isti recept postoji na drugom sajtu.', 250, 'ODBIJENA',
+    'Recept je originalan, autorka je navela da je to recept njene bake.', 230)
+    ) AS podaci(podnosilac, recept, razlog, sati, status, razlog_odbijanja, sati_obrade)
+    JOIN recept ON recept.naziv = podaci.recept
+    JOIN korisnik AS autor ON autor.id = recept.autor_id AND autor.email LIKE '%@recepti.test'
+    JOIN korisnik AS podnosilac ON podnosilac.korisnicko_ime = podaci.podnosilac
+WHERE NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-13');
+
+-- Prijave komentara; komentar se pronalazi po receptu i tekstu
+INSERT INTO prijava (razlog, datum_podnosenja, status, razlog_odbijanja, datum_obrade,
+                     podnosilac_id, prijavljen_recept_id, prijavljen_komentar_id, prijavljena_fotografija_id)
+SELECT podaci.razlog, NOW() - podaci.sati * INTERVAL '1 hour', podaci.status, NULL, NULL,
+    podnosilac.id, NULL, komentar.id, NULL
+FROM (VALUES
+    ('milica', 'Pica margarita', 'U prodavnici kućnih aparata, nije skup, a razlika je ogromna.',
+    'Komentar liči na reklamu.', 40, 'NOVA'),
+    ('ana', 'Špagete bolonjeze', 'Malo sam smanjila so i dodala bosiljak, super ispadne.',
+    'Greškom sam prijavila.', 20, 'POVUCENA')
+    ) AS podaci(podnosilac, recept, tekst, razlog, sati, status)
+    JOIN recept ON recept.naziv = podaci.recept
+    JOIN korisnik AS autor ON autor.id = recept.autor_id AND autor.email LIKE '%@recepti.test'
+    JOIN korisnik AS podnosilac ON podnosilac.korisnicko_ime = podaci.podnosilac
+    JOIN komentar ON komentar.id = (
+    SELECT MIN(k.id) FROM komentar AS k WHERE k.recept_id = recept.id AND k.tekst = podaci.tekst)
+WHERE NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-13');
+
+-- Prijave fotografija (uz komentar i glavna fotografija recepta); fotografija se pronalazi po putanji
+INSERT INTO prijava (razlog, datum_podnosenja, status, razlog_odbijanja, datum_obrade,
+                     podnosilac_id, prijavljen_recept_id, prijavljen_komentar_id, prijavljena_fotografija_id)
+SELECT podaci.razlog, NOW() - podaci.sati * INTERVAL '1 hour', 'NOVA', NULL, NULL,
+    podnosilac.id, NULL, NULL, fotografija.id
+FROM (VALUES
+    ('marko', '/slike/komentar-kaprese-1.jpg', 'Na slici nije kaprese salata, nego potpuno drugo jelo.', 100),
+    ('ana', '/slike/komentar-spagete-2.jpg', 'Na slici su špagete iz restorana, a ne domaće.', 50),
+    ('nikola', '/slike/spagete-bolonjeze.jpg', 'Fotografija je preuzeta sa interneta, nije autorova.', 200)
+    ) AS podaci(podnosilac, url, razlog, sati)
+    JOIN korisnik AS podnosilac ON podnosilac.korisnicko_ime = podaci.podnosilac
+    JOIN fotografija ON fotografija.id = (SELECT MAX(f.id) FROM fotografija AS f WHERE f.url = podaci.url)
+WHERE NOT EXISTS (SELECT 1 FROM pocetni_unosi WHERE oznaka = 'S2-13');
+
+-- Oznaka se upisuje poslednja, pa se ceo blok izvrsava samo pri prvom pokretanju
+INSERT INTO pocetni_unosi (oznaka)
+VALUES ('S2-13')
+    ON CONFLICT (oznaka) DO NOTHING;
+
 COMMIT;

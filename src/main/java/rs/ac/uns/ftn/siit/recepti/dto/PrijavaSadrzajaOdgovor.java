@@ -3,19 +3,20 @@ package rs.ac.uns.ftn.siit.recepti.dto;
 import rs.ac.uns.ftn.siit.recepti.model.Fotografija;
 import rs.ac.uns.ftn.siit.recepti.model.Komentar;
 import rs.ac.uns.ftn.siit.recepti.model.Prijava;
-import rs.ac.uns.ftn.siit.recepti.model.Recept;
 import rs.ac.uns.ftn.siit.recepti.model.enums.StatusPrijave;
 import rs.ac.uns.ftn.siit.recepti.model.enums.VrstaSadrzaja;
 
 import java.time.LocalDateTime;
 
-//Jedna prijava korisnika: sta je prijavljeno, zasto, kada i u kom je statusu
+//Jedna prijava korisnika: sta je prijavljeno, zasto, kada i u kom je statusu.
+//Recept i komentar su mesto gde se sadrzaj nalazi, pa i fotografija moze da se otvori na pravom mestu (S2-13).
 public record PrijavaSadrzajaOdgovor(
         Long id,
         VrstaSadrzaja vrsta,
         Long receptId,
         String nazivRecepta,
         String fotografija,
+        Long fotografijaId,
         String komentar,
         Long komentarId,
         String razlog,
@@ -23,26 +24,26 @@ public record PrijavaSadrzajaOdgovor(
         StatusPrijave status,
         String razlogOdbijanja) {
 
-    public static PrijavaSadrzajaOdgovor od(Prijava prijava) {
+    public static PrijavaSadrzajaOdgovor od(Prijava prijava, MestoSadrzaja mesto) {
         Komentar komentar = prijava.getPrijavljenKomentar();
         Fotografija fotografija = prijava.getPrijavljenaFotografija();
-        //Za komentar se vraca i recept na kom je napisan, da bi mogao da se otvori
-        Recept recept = komentar != null ? komentar.getRecept() : prijava.getPrijavljenRecept();
         return new PrijavaSadrzajaOdgovor(
                 prijava.getId(),
                 vrsta(prijava),
-                recept != null ? recept.getId() : null,
-                recept != null ? recept.getNaziv() : null,
+                mesto.receptId(),
+                mesto.nazivRecepta(),
                 fotografija != null ? fotografija.getUrl() : null,
+                fotografija != null ? fotografija.getId() : null,
                 komentar != null ? komentar.getTekst() : null,
-                komentar != null ? komentar.getId() : null,
+                mesto.komentarId(),
                 prijava.getRazlog(),
                 prijava.getDatumPodnosenja(),
                 prijava.getStatus(),
                 prijava.getRazlogOdbijanja());
     }
 
-    private static VrstaSadrzaja vrsta(Prijava prijava) {
+    //Koristi je i pregled prijava za administratora
+    public static VrstaSadrzaja vrsta(Prijava prijava) {
         if (prijava.getPrijavljenKomentar() != null) {
             return VrstaSadrzaja.KOMENTAR;
         }
