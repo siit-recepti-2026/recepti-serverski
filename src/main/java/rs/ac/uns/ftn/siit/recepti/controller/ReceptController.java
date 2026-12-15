@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,5 +40,13 @@ public class ReceptController {
                                         @Valid @RequestBody KreiranjeReceptaZahtev zahtev) {
         Long id = ((Number) jwt.getClaim(JwtService.CLAIM_ID)).longValue();
         return receptService.kreiraj(id, zahtev);
+    }
+
+    //Brisanje je logicko i dozvoljeno samo autoru recepta; telo odgovora je prazno
+    @DeleteMapping("/{id:\\d+}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void obrisi(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        Long idKorisnika = ((Number) jwt.getClaim(JwtService.CLAIM_ID)).longValue();
+        receptService.obrisi(idKorisnika, id);
     }
 }

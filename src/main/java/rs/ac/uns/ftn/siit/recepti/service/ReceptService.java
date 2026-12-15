@@ -128,6 +128,23 @@ public class ReceptService {
         return ReceptDetaljiOdgovor.od(recept, 0, 0);
     }
 
+    //Recept brise samo autor. Tudji ili vec uklonjen recept daje 404, kao kod brisanja komentara,
+    //da se ne otkriva da recept postoji.
+    @Transactional
+    public void obrisi(Long idKorisnika, Long id) {
+        Recept recept = receptRepository.findById(id)
+                .filter(r -> !r.isUklonjen())
+                .filter(r -> r.getAutor().getId().equals(idKorisnika))
+                .orElseThrow(() -> new NijePronadjenoException("Recept ne postoji"));
+        ukloni(recept);
+    }
+
+    //Logicko brisanje: recept ostaje u bazi zbog ocena, komentara, prijava i notifikacija koje ga
+    //pominju, ali ga svi upiti preskacu (uklonjen = false). Koristice ga i odluka o prijavi (S2-14).
+    public void ukloni(Recept recept) {
+        recept.setUklonjen(true);
+    }
+
     private TipJela tipJela(Long id) {
         return tipJelaRepository.findById(id)
                 .filter(TipJela::isAktivan)
