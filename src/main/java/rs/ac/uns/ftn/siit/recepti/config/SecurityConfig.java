@@ -46,6 +46,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, SlikeConfig.URL_PREFIKS + "**").permitAll()
                         //Popularni i najnoviji recepti na pocetnoj strani su dostupni i bez prijave
                         .requestMatchers(HttpMethod.GET, "/api/recepti/popularni", "/api/recepti/najnoviji").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/recepti/mapa").permitAll()
                         //Stranica recepta je javna; samo brojevi, da /mogu-da-pripremim i dalje trazi prijavu
                         .requestMatchers(HttpMethod.GET, "/api/recepti/{id:\\d+}").permitAll()
                         //Komentari se citaju i bez prijave, kao i stranica recepta; pisanje trazi prijavu

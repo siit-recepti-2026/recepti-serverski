@@ -103,6 +103,18 @@ class ReceptControllerTests {
                 .andExpect(jsonPath("$.tipJela").value("T-29 jelo"))
                 .andExpect(jsonPath("$.poreklo.grad").value("Novi Sad"))
                 .andExpect(jsonPath("$.sastojci.length()").value(2));
+
+        mvc.perform(get("/api/recepti/mapa"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(id))
+                .andExpect(jsonPath("$[0].drzava").value("Srbija"))
+                .andExpect(jsonPath("$[0].geografskaSirina").value(44.0165))
+                .andExpect(jsonPath("$[0].geografskaDuzina").value(21.0059));
+
+        jdbc.update("update recept set uklonjen = true where id = ?", id);
+        mvc.perform(get("/api/recepti/mapa"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id", not(hasItem(id.intValue()))));
     }
 
     @Test

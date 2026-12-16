@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.ac.uns.ftn.siit.recepti.dto.KorakZahtev;
 import rs.ac.uns.ftn.siit.recepti.dto.KreiranjeReceptaZahtev;
 import rs.ac.uns.ftn.siit.recepti.dto.ReceptDetaljiOdgovor;
+import rs.ac.uns.ftn.siit.recepti.dto.ReceptNaMapiOdgovor;
 import rs.ac.uns.ftn.siit.recepti.dto.SastojakZahtev;
 import rs.ac.uns.ftn.siit.recepti.exception.NeispravnoPoljeException;
 import rs.ac.uns.ftn.siit.recepti.exception.NeuspesnaPrijavaException;
@@ -49,6 +50,13 @@ public class ReceptService {
     private final TipIshraneRepository tipIshraneRepository;
     private final LokacijaService lokacijaService;
 
+    @Transactional(readOnly = true)
+    public List<ReceptNaMapiOdgovor> zaMapu() {
+        return receptRepository.zaMapu().stream()
+                .map(recept -> ReceptNaMapiOdgovor.od(recept, recept.getRegionAutora()))
+                .toList();
+    }
+
     //readOnly: samo citanje, a transakcija drzi vezu sa bazom otvorenom dok se ucitavaju
     //sastojci, koraci, fotografije i lokacije (LAZY)
     @Transactional(readOnly = true)
@@ -86,7 +94,7 @@ public class ReceptService {
         recept.setAutor(autor);
         recept.setRegionAutora(autor.getRegion());
         if (zahtev.poreklo() != null) {
-            recept.setPoreklo(lokacijaService.pronadjiIliNapravi(zahtev.poreklo()));
+            recept.setPoreklo(lokacijaService.pronadjiIliNapraviPoreklo(zahtev.poreklo()));
         }
 
         recept.setTipJela(tipJela(zahtev.tipJelaId()));
