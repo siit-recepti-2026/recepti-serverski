@@ -17,10 +17,12 @@ public interface ReceptRepository extends JpaRepository<Recept, Long> {
     @Query("""
             select r from Recept r
             join fetch r.regionAutora
+            left join fetch r.poreklo p
             where r.uklonjen = false
+              and (:poPoreklu = false or p.id is not null)
             order by r.datumObjave desc, r.id desc
             """)
-    List<Recept> zaMapu();
+    List<Recept> zaMapu(@Param("poPoreklu") boolean poPoreklu);
 
     //Recepti kojima su sve namirnice u evidenciji korisnika (kolicina se ne gleda), najnoviji prvi
     @Query("""

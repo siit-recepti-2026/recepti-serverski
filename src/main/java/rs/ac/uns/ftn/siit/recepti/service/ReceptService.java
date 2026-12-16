@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.ac.uns.ftn.siit.recepti.dto.KorakZahtev;
 import rs.ac.uns.ftn.siit.recepti.dto.KreiranjeReceptaZahtev;
+import rs.ac.uns.ftn.siit.recepti.dto.NacinPrikazaMape;
 import rs.ac.uns.ftn.siit.recepti.dto.ReceptDetaljiOdgovor;
 import rs.ac.uns.ftn.siit.recepti.dto.ReceptNaMapiOdgovor;
 import rs.ac.uns.ftn.siit.recepti.dto.SastojakZahtev;
@@ -51,9 +52,11 @@ public class ReceptService {
     private final LokacijaService lokacijaService;
 
     @Transactional(readOnly = true)
-    public List<ReceptNaMapiOdgovor> zaMapu() {
-        return receptRepository.zaMapu().stream()
-                .map(recept -> ReceptNaMapiOdgovor.od(recept, recept.getRegionAutora()))
+    public List<ReceptNaMapiOdgovor> zaMapu(NacinPrikazaMape prema) {
+        boolean poPoreklu = prema == NacinPrikazaMape.POREKLO;
+        return receptRepository.zaMapu(poPoreklu).stream()
+                .map(recept -> ReceptNaMapiOdgovor.od(recept,
+                        poPoreklu ? recept.getPoreklo() : recept.getRegionAutora()))
                 .toList();
     }
 

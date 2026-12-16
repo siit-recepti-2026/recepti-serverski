@@ -11,9 +11,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import rs.ac.uns.ftn.siit.recepti.dto.KreiranjeReceptaZahtev;
+import rs.ac.uns.ftn.siit.recepti.dto.NacinPrikazaMape;
 import rs.ac.uns.ftn.siit.recepti.dto.ReceptDetaljiOdgovor;
 import rs.ac.uns.ftn.siit.recepti.dto.ReceptNaMapiOdgovor;
 import rs.ac.uns.ftn.siit.recepti.service.JwtService;
@@ -30,8 +32,9 @@ public class ReceptController {
     private final ReceptService receptService;
 
     @GetMapping("/mapa")
-    public List<ReceptNaMapiOdgovor> mapa() {
-        return receptService.zaMapu();
+    public List<ReceptNaMapiOdgovor> mapa(
+            @RequestParam(defaultValue = "REGION_AUTORA") NacinPrikazaMape prema) {
+        return receptService.zaMapu(prema);
     }
 
     //Samo brojevi, da se ne bi preklapalo sa /popularni, /najnoviji i /mogu-da-pripremim
