@@ -14,6 +14,14 @@ public interface ReceptRepository extends JpaRepository<Recept, Long> {
     //Najnoviji recepti, bez uklonjenih (logicki obrisanih); koliko ih vraca odredjuje Pageable
     List<Recept> findByUklonjenFalseOrderByDatumObjaveDesc(Pageable pageable);
 
+    @Query("""
+            select r from Recept r
+            join fetch r.regionAutora
+            where r.uklonjen = false
+            order by r.datumObjave desc, r.id desc
+            """)
+    List<Recept> zaMapu();
+
     //Recepti kojima su sve namirnice u evidenciji korisnika (kolicina se ne gleda), najnoviji prvi
     @Query("""
             select r from Recept r

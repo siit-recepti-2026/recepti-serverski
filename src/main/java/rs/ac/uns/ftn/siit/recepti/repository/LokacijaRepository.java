@@ -8,5 +8,5 @@ import java.util.Optional;
 public interface LokacijaRepository extends JpaRepository<Lokacija, Long> {
 
     //Ako je region ili grad null, Spring Data pravi uslov "IS NULL"
-    Optional<Lokacija> findFirstByDrzavaAndRegionAndGrad(String drzava, String region, String grad);
+    Optional<Lokacija> findFirstByDrzavaAndRegionAndGradIgnoreCase(String drzava, String region, String grad);
 }

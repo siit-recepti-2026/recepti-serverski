@@ -15,8 +15,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import rs.ac.uns.ftn.siit.recepti.dto.KreiranjeReceptaZahtev;
 import rs.ac.uns.ftn.siit.recepti.dto.ReceptDetaljiOdgovor;
+import rs.ac.uns.ftn.siit.recepti.dto.ReceptNaMapiOdgovor;
 import rs.ac.uns.ftn.siit.recepti.service.JwtService;
 import rs.ac.uns.ftn.siit.recepti.service.ReceptService;
+
+import java.util.List;
 
 //Stranica recepta je javna, kao i pocetna strana, pa detalji ne traze prijavu
 @RestController
@@ -25,6 +28,11 @@ import rs.ac.uns.ftn.siit.recepti.service.ReceptService;
 public class ReceptController {
 
     private final ReceptService receptService;
+
+    @GetMapping("/mapa")
+    public List<ReceptNaMapiOdgovor> mapa() {
+        return receptService.zaMapu();
+    }
 
     //Samo brojevi, da se ne bi preklapalo sa /popularni, /najnoviji i /mogu-da-pripremim
     @GetMapping("/{id:\\d+}")
