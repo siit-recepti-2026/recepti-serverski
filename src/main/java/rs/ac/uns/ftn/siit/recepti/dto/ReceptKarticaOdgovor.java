@@ -39,7 +39,8 @@ public record ReceptKarticaOdgovor(
                         .toList(),
                 recept.getBrojPorcija(),
                 recept.getUkupnoVremePripremeMin(),
-                recept.getGlavnaFotografija().getUrl(),
+                //Uklonjena glavna fotografija (S2-14) se ne salje, kartica tada prikazuje "Bez slike"
+                recept.getGlavnaFotografija().isUklonjena() ? null : recept.getGlavnaFotografija().getUrl(),
                 prosecnaOcena,
                 brojOcena);
     }
