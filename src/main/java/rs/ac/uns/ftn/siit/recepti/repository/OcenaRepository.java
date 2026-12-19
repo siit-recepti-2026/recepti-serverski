@@ -5,11 +5,16 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import rs.ac.uns.ftn.siit.recepti.model.Ocena;
 
+
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface OcenaRepository extends JpaRepository<Ocena, Long> {
+
+    //Ocena korisnika za recept; po receptu moze postojati najvise jedna (unique ogranicenje u tabeli)
+    Optional<Ocena> findByReceptIdAndKorisnikId(Long receptId, Long korisnikId);
 
     //Id-jevi recepata sa najvecom prosecnom ocenom od zadatog trenutka; kod iste prosecne ocene prednost ima recept sa vise ocena
     @Query("""
