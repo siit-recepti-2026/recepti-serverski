@@ -5,11 +5,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import rs.ac.uns.ftn.siit.recepti.model.Recept;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface ReceptRepository extends JpaRepository<Recept, Long> {
+//JpaSpecificationExecutor omogucava pretragu sa uslovima koji se kombinuju (S2-01, ReceptSpecifikacije)
+public interface ReceptRepository extends JpaRepository<Recept, Long>, JpaSpecificationExecutor<Recept> {
 
     //Najnoviji recepti, bez uklonjenih (logicki obrisanih); koliko ih vraca odredjuje Pageable
     List<Recept> findByUklonjenFalseOrderByDatumObjaveDesc(Pageable pageable);
