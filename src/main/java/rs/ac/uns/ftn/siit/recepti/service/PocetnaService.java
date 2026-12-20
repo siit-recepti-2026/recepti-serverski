@@ -7,7 +7,6 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.ac.uns.ftn.siit.recepti.dto.ReceptKarticaOdgovor;
 import rs.ac.uns.ftn.siit.recepti.model.Recept;
 import rs.ac.uns.ftn.siit.recepti.repository.OcenaRepository;
-import rs.ac.uns.ftn.siit.recepti.repository.OcenaRepository.OceneRecepta;
 import rs.ac.uns.ftn.siit.recepti.repository.ReceptRepository;
 
 import java.time.LocalDateTime;
@@ -26,6 +25,7 @@ public class PocetnaService {
 
     private final ReceptRepository receptRepository;
     private final OcenaRepository ocenaRepository;
+    private final KarticeRecepata kartice;
 
     //Najveca prosecna ocena u proteklih mesec dana; recepti bez ocena u tom periodu se ne prikazuju
     @Transactional(readOnly = true)
@@ -39,7 +39,7 @@ public class PocetnaService {
                 .collect(Collectors.toMap(Recept::getId, Function.identity()));
         List<Recept> poredjani = ids.stream().map(recepti::get).toList();
 
-        return kartice(poredjani);
+        return kartice.od(poredjani);
     }
 
     //Recepti od najnovijeg ka starijem, po datumu objave
@@ -47,7 +47,7 @@ public class PocetnaService {
     public List<ReceptKarticaOdgovor> najnoviji() {
         List<Recept> recepti = receptRepository.findByUklonjenFalseOrderByDatumObjaveDesc(
                 PageRequest.of(0, BROJ_RECEPATA));
-        return kartice(recepti);
+        return kartice.od(recepti);
     }
 
     //Recepti za koje korisnik ima sve namirnice u svojoj evidenciji (S2-07)
@@ -55,22 +55,8 @@ public class PocetnaService {
     public List<ReceptKarticaOdgovor> moguZaPripremu(Long korisnikId) {
         List<Recept> recepti = receptRepository.moguZaPripremu(
                 korisnikId, PageRequest.of(0, BROJ_RECEPATA));
-        return kartice(recepti);
+        return kartice.od(recepti);
     }
 
-    //Pravi kartice i dodaje prosecnu ocenu i broj svih ocena, jednim upitom za sve recepte
-    private List<ReceptKarticaOdgovor> kartice(List<Recept> recepti) {
-        List<Long> ids = recepti.stream().map(Recept::getId).toList();
-        Map<Long, OceneRecepta> ocene = ocenaRepository.oceneRecepata(ids).stream()
-                .collect(Collectors.toMap(OceneRecepta::getReceptId, Function.identity()));
 
-        return recepti.stream()
-                .map(recept -> {
-                    OceneRecepta ocena = ocene.get(recept.getId());
-                    double prosek = ocena != null ? ocena.getProsek() : 0;
-                    long broj = ocena != null ? ocena.getBroj() : 0;
-                    return ReceptKarticaOdgovor.od(recept, prosek, broj);
-                })
-                .toList();
-    }
 }
