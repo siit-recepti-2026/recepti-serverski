@@ -18,7 +18,7 @@ import rs.ac.uns.ftn.siit.recepti.repository.ReceptSpecifikacije;
 import java.util.ArrayList;
 import java.util.List;
 
-//Pretraga recepata po nazivu (S2-01) i filterima (S2-02), sa paginacijom
+//Pretraga recepata po nazivu (S2-01) i filterima (S2-02, S2-03), sa paginacijom
 @Service
 @RequiredArgsConstructor
 public class PretragaService {
@@ -58,6 +58,9 @@ public class PretragaService {
         }
         if (!filteri.tipPripreme().isEmpty()) {
             uslovi.add(ReceptSpecifikacije.tipPripremeJedanOd(filteri.tipPripreme()));
+        }
+        if (!filteri.bezAlergena().isEmpty()) {
+            uslovi.add(ReceptSpecifikacije.bezAlergena(filteri.bezAlergena()));
         }
         if (filteri.vremeOd() != null || filteri.vremeDo() != null) {
             proveriVreme(filteri.vremeOd(), filteri.vremeDo());
