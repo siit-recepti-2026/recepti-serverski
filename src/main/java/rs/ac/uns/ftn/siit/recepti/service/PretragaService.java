@@ -7,8 +7,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.ac.uns.ftn.siit.recepti.dto.FilteriPretrage;
 import rs.ac.uns.ftn.siit.recepti.dto.ReceptKarticaOdgovor;
 import rs.ac.uns.ftn.siit.recepti.dto.StranaOdgovor;
+import rs.ac.uns.ftn.siit.recepti.exception.NeispravanZahtevException;
 import rs.ac.uns.ftn.siit.recepti.model.Recept;
 import rs.ac.uns.ftn.siit.recepti.repository.ReceptRepository;
 import rs.ac.uns.ftn.siit.recepti.repository.ReceptSpecifikacije;
@@ -16,7 +18,7 @@ import rs.ac.uns.ftn.siit.recepti.repository.ReceptSpecifikacije;
 import java.util.ArrayList;
 import java.util.List;
 
-//Pretraga recepata po nazivu, sa paginacijom (S2-01); filteri iz S2-02 i S2-03 dodaju uslove u istu listu
+//Pretraga recepata po nazivu (S2-01) i filterima (S2-02), sa paginacijom
 @Service
 @RequiredArgsConstructor
 public class PretragaService {
@@ -26,22 +28,50 @@ public class PretragaService {
     private final ReceptRepository receptRepository;
     private final KarticeRecepata kartice;
 
-    //Prazan naziv vraca sve recepte; najnoviji su prvi
+    //Bez naziva i filtera vraca sve recepte; najnoviji su prvi
     @Transactional(readOnly = true)
-    public StranaOdgovor<ReceptKarticaOdgovor> pretrazi(String naziv, int strana, int velicina) {
-        List<Specification<Recept>> uslovi = new ArrayList<>();
-        uslovi.add(ReceptSpecifikacije.vidljiv());
-        if (naziv != null && !naziv.isBlank()) {
-            uslovi.add(ReceptSpecifikacije.nazivSadrzi(naziv.strip()));
-        }
-
-        //Neispravna strana ili velicina se ispravljaju, umesto da se vraca greska
+    public StranaOdgovor<ReceptKarticaOdgovor> pretrazi(FilteriPretrage filteri, int strana, int velicina) {
         PageRequest zahtev = PageRequest.of(
                 Math.max(strana, 0),
                 Math.clamp(velicina, 1, MAKS_VELICINA_STRANE),
                 Sort.by(Sort.Order.desc("datumObjave"), Sort.Order.desc("id")));
 
-        Page<Recept> rezultat = receptRepository.findAll(Specification.allOf(uslovi), zahtev);
+        Page<Recept> rezultat = receptRepository.findAll(Specification.allOf(uslovi(filteri)), zahtev);
         return StranaOdgovor.od(rezultat, kartice.od(rezultat.getContent()));
+    }
+
+    //U upit ulaze samo filteri koje je korisnik izabrao
+    private List<Specification<Recept>> uslovi(FilteriPretrage filteri) {
+        List<Specification<Recept>> uslovi = new ArrayList<>();
+        uslovi.add(ReceptSpecifikacije.vidljiv());
+        if (filteri.naziv() != null && !filteri.naziv().isBlank()) {
+            uslovi.add(ReceptSpecifikacije.nazivSadrzi(filteri.naziv().strip()));
+        }
+        if (!filteri.tipJela().isEmpty()) {
+            uslovi.add(ReceptSpecifikacije.tipJelaJedanOd(filteri.tipJela()));
+        }
+        if (!filteri.tipObroka().isEmpty()) {
+            uslovi.add(ReceptSpecifikacije.tipObrokaJedanOd(filteri.tipObroka()));
+        }
+        if (!filteri.tipIshrane().isEmpty()) {
+            uslovi.add(ReceptSpecifikacije.tipIshraneJedanOd(filteri.tipIshrane()));
+        }
+        if (!filteri.tipPripreme().isEmpty()) {
+            uslovi.add(ReceptSpecifikacije.tipPripremeJedanOd(filteri.tipPripreme()));
+        }
+        if (filteri.vremeOd() != null || filteri.vremeDo() != null) {
+            proveriVreme(filteri.vremeOd(), filteri.vremeDo());
+            uslovi.add(ReceptSpecifikacije.vremeIzmedju(filteri.vremeOd(), filteri.vremeDo()));
+        }
+        return uslovi;
+    }
+
+    private static void proveriVreme(Integer od, Integer doMinuta) {
+        if ((od != null && od < 0) || (doMinuta != null && doMinuta < 0)) {
+            throw new NeispravanZahtevException("Vreme pripreme ne moze biti negativno");
+        }
+        if (od != null && doMinuta != null && od > doMinuta) {
+            throw new NeispravanZahtevException("Minimalno vreme pripreme ne moze biti vece od maksimalnog");
+        }
     }
 }

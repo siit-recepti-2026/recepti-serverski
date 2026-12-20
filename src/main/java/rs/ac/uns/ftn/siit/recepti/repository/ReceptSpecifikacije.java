@@ -2,11 +2,17 @@ package rs.ac.uns.ftn.siit.recepti.repository;
 
 import org.springframework.data.jpa.domain.Specification;
 import rs.ac.uns.ftn.siit.recepti.model.Recept;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
+import rs.ac.uns.ftn.siit.recepti.model.KorakPripreme;
+import rs.ac.uns.ftn.siit.recepti.model.enums.TipPripreme;
 
+import java.util.Collection;
 import java.util.Locale;
 
-//Delovi upita za pretragu recepata (S2-01). Svaki metod vraca jedan uslov, a servis spaja samo one koje
-//je korisnik izabrao, pa se filteri slobodno kombinuju. Filteri iz S2-02 i S2-03 dodaju se ovde.
+//Delovi upita za pretragu recepata (S2-01, S2-02). Svaki metod vraca jedan uslov, a servis spaja samo one koje
+//je korisnik izabrao, pa se filteri slobodno kombinuju.
 public final class ReceptSpecifikacije {
 
     //Slova sa kvacicama (mala i velika) i slova kojima se zamenjuju, istim redom
@@ -28,6 +34,60 @@ public final class ReceptSpecifikacije {
                 cb.function("translate", String.class,
                         cb.lower(recept.get("naziv")), cb.literal(SA_KVACICAMA), cb.literal(BEZ_KVACICA)),
                 obrazac, '\\');
+    }
+
+    //Tip jela je jedan po receptu, pa je dovoljno da bude medju izabranima (S2-02)
+    public static Specification<Recept> tipJelaJedanOd(Collection<Long> ids) {
+        return (recept, upit, cb) -> recept.get("tipJela").get("id").in(ids);
+    }
+
+    //Recept ima bar jedan od izabranih tipova obroka (S2-02)
+    public static Specification<Recept> tipObrokaJedanOd(Collection<Long> ids) {
+        return imaBarJedan("tipoviObroka", ids);
+    }
+
+    //Recept ima bar jedan od izabranih tipova ishrane (S2-02)
+    public static Specification<Recept> tipIshraneJedanOd(Collection<Long> ids) {
+        return imaBarJedan("tipoviIshrane", ids);
+    }
+
+    //Bar jedan (neobrisan) korak recepta ima neki od izabranih tipova pripreme (S2-02)
+    public static Specification<Recept> tipPripremeJedanOd(Collection<TipPripreme> tipovi) {
+        return (recept, upit, cb) -> {
+            Subquery<Long> podupit = upit.subquery(Long.class);
+            Root<KorakPripreme> korak = podupit.from(KorakPripreme.class);
+            podupit.select(korak.get("id")).where(
+                    cb.equal(korak.get("recept"), recept),
+                    cb.isFalse(korak.get("obrisan")),
+                    korak.get("tipPripreme").in(tipovi));
+            return cb.exists(podupit);
+        };
+    }
+
+    //Ukupno vreme pripreme u minutima je u zadatom opsegu; granica koja nije zadata se ne proverava (S2-02)
+    public static Specification<Recept> vremeIzmedju(Integer od, Integer doMinuta) {
+        return (recept, upit, cb) -> {
+            if (od != null && doMinuta != null) {
+                return cb.between(recept.get("ukupnoVremePripremeMin"), od, doMinuta);
+            }
+            return od != null
+                    ? cb.greaterThanOrEqualTo(recept.get("ukupnoVremePripremeMin"), od)
+                    : cb.lessThanOrEqualTo(recept.get("ukupnoVremePripremeMin"), doMinuta);
+        };
+    }
+
+    //Za veze vise-na-vise: postoji (EXISTS) bar jedan povezani tip sa id-jem iz liste.
+    //Podupit umesto obicnog join-a, da se recept ne bi ponovio u rezultatu kad ima vise izabranih tipova.
+    private static Specification<Recept> imaBarJedan(String veza, Collection<Long> ids) {
+        return (recept, upit, cb) -> {
+            Subquery<Long> podupit = upit.subquery(Long.class);
+            Root<Recept> isti = podupit.from(Recept.class);
+            Join<Recept, ?> tip = isti.join(veza);
+            podupit.select(isti.get("id")).where(
+                    cb.equal(isti, recept),
+                    tip.get("id").in(ids));
+            return cb.exists(podupit);
+        };
     }
 
     //Isto pretvaranje kao u bazi: mala slova, pa slova bez kvacica
