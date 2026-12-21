@@ -18,6 +18,9 @@ public interface ReceptRepository extends JpaRepository<Recept, Long>, JpaSpecif
 
     @Query("""
             select r from Recept r
+            join fetch r.autor
+            join fetch r.tipJela
+            join fetch r.glavnaFotografija
             join fetch r.regionAutora
             left join fetch r.poreklo p
             where r.uklonjen = false
