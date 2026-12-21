@@ -1,17 +1,19 @@
 package rs.ac.uns.ftn.siit.recepti.repository;
 
-import org.springframework.data.jpa.domain.Specification;
-import rs.ac.uns.ftn.siit.recepti.model.Recept;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
+import org.springframework.data.jpa.domain.Specification;
 import rs.ac.uns.ftn.siit.recepti.model.KorakPripreme;
+import rs.ac.uns.ftn.siit.recepti.model.Namirnica;
+import rs.ac.uns.ftn.siit.recepti.model.Recept;
+import rs.ac.uns.ftn.siit.recepti.model.StavkaRecepta;
 import rs.ac.uns.ftn.siit.recepti.model.enums.TipPripreme;
 
 import java.util.Collection;
 import java.util.Locale;
 
-//Delovi upita za pretragu recepata (S2-01, S2-02). Svaki metod vraca jedan uslov, a servis spaja samo one koje
+//Delovi upita za pretragu recepata (S2-01 - S2-03). Svaki metod vraca jedan uslov, a servis spaja samo one koje
 //je korisnik izabrao, pa se filteri slobodno kombinuju.
 public final class ReceptSpecifikacije {
 
@@ -73,6 +75,22 @@ public final class ReceptSpecifikacije {
             return od != null
                     ? cb.greaterThanOrEqualTo(recept.get("ukupnoVremePripremeMin"), od)
                     : cb.lessThanOrEqualTo(recept.get("ukupnoVremePripremeMin"), doMinuta);
+        };
+    }
+
+    //Nijedan sastojak recepta nema namirnicu sa nekim od izabranih alergena (S2-03).
+    //Alergeni se ne cuvaju uz recept, nego se odredjuju iz namirnica, isto kao na kartici i stranici recepta:
+    //NOT EXISTS (sastojak ovog recepta cija namirnica ima izabrani alergen)
+    public static Specification<Recept> bezAlergena(Collection<Long> ids) {
+        return (recept, upit, cb) -> {
+            Subquery<Long> podupit = upit.subquery(Long.class);
+            Root<StavkaRecepta> sastojak = podupit.from(StavkaRecepta.class);
+            Join<StavkaRecepta, Namirnica> namirnica = sastojak.join("namirnica");
+            Join<Namirnica, ?> alergen = namirnica.join("alergeni");
+            podupit.select(sastojak.get("id")).where(
+                    cb.equal(sastojak.get("recept"), recept),
+                    alergen.get("id").in(ids));
+            return cb.not(cb.exists(podupit));
         };
     }
 
