@@ -108,6 +108,11 @@ class ReceptControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(id))
                 .andExpect(jsonPath("$[0].drzava").value("Srbija"))
+                .andExpect(jsonPath("$[0].autor").value("t29_autor"))
+                .andExpect(jsonPath("$[0].tipJela").value("T-29 jelo"))
+                .andExpect(jsonPath("$[0].glavnaFotografija").isString())
+                .andExpect(jsonPath("$[0].poreklo.grad").value("Novi Sad"))
+                .andExpect(jsonPath("$[0].brojOcena").value(0))
                 .andExpect(jsonPath("$[0].geografskaSirina").value(44.0165))
                 .andExpect(jsonPath("$[0].geografskaDuzina").value(21.0059));
 

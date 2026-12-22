@@ -35,7 +35,10 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -54,9 +57,19 @@ public class ReceptService {
     @Transactional(readOnly = true)
     public List<ReceptNaMapiOdgovor> zaMapu(NacinPrikazaMape prema) {
         boolean poPoreklu = prema == NacinPrikazaMape.POREKLO;
-        return receptRepository.zaMapu(poPoreklu).stream()
-                .map(recept -> ReceptNaMapiOdgovor.od(recept,
-                        poPoreklu ? recept.getPoreklo() : recept.getRegionAutora()))
+        List<Recept> recepti = receptRepository.zaMapu(poPoreklu);
+        if (recepti.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, OceneRecepta> ocene = ocenaRepository.oceneRecepata(recepti.stream().map(Recept::getId).toList())
+                .stream().collect(Collectors.toMap(OceneRecepta::getReceptId, Function.identity()));
+        return recepti.stream()
+                .map(recept -> {
+                    OceneRecepta ocena = ocene.get(recept.getId());
+                    return ReceptNaMapiOdgovor.od(recept,
+                            poPoreklu ? recept.getPoreklo() : recept.getRegionAutora(),
+                            ocena == null ? 0 : ocena.getProsek(), ocena == null ? 0 : ocena.getBroj());
+                })
                 .toList();
     }
 
