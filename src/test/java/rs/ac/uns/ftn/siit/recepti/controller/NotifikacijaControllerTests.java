@@ -69,6 +69,12 @@ class NotifikacijaControllerTests {
     @Test
     void zahtevaPrijavu() throws Exception {
         mvc.perform(get("/api/notifikacije")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/notifikacije/tok").header("Upgrade", "websocket")
+                        .header("Sec-WebSocket-Protocol", "recepti-notifikacije"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/notifikacije/tok").header("Upgrade", "websocket")
+                        .header("Sec-WebSocket-Protocol", "recepti-notifikacije, bearer.neispravan-token"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
