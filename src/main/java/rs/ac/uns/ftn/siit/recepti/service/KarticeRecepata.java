@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-//Pravi kartice recepata sa prosecnom ocenom i brojem ocena; koriste ga pocetna strana i pretraga (S2-01).
+//Pravi kartice recepata sa prosecnom ocenom i brojem ocena; koriste ga pocetna strana, pretraga (S2-01) i profil (S1-11).
 //Poziva se iz servisa koji su vec u transakciji.
 @Component
 @RequiredArgsConstructor
