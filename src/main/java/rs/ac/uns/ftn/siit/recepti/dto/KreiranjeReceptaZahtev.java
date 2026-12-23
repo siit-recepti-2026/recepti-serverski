@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
-//Novi recept. Autor i region autora se ne salju: server ih odredjuje iz tokena.
+//Novi recept ili izmena postojeceg (S1-16). Autor i region autora se ne salju: server ih odredjuje iz tokena.
 //Alergeni se takodje ne salju, jer ih sistem odredjuje na osnovu namirnica.
 //Fotografije se prvo otpremaju preko POST /api/slike, a ovde se salju samo njihovi id-jevi.
 public record KreiranjeReceptaZahtev(
