@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,6 +19,7 @@ import rs.ac.uns.ftn.siit.recepti.dto.KreiranjeReceptaZahtev;
 import rs.ac.uns.ftn.siit.recepti.dto.NacinPrikazaMape;
 import rs.ac.uns.ftn.siit.recepti.dto.ReceptDetaljiOdgovor;
 import rs.ac.uns.ftn.siit.recepti.dto.ReceptNaMapiOdgovor;
+import rs.ac.uns.ftn.siit.recepti.dto.ReceptZaIzmenuOdgovor;
 import rs.ac.uns.ftn.siit.recepti.service.JwtService;
 import rs.ac.uns.ftn.siit.recepti.service.ReceptService;
 
@@ -51,6 +53,20 @@ public class ReceptController {
                                         @Valid @RequestBody KreiranjeReceptaZahtev zahtev) {
         Long id = ((Number) jwt.getClaim(JwtService.CLAIM_ID)).longValue();
         return receptService.kreiraj(id, zahtev);
+    }
+
+    @GetMapping("/{id:\\d+}/izmena")
+    public ReceptZaIzmenuOdgovor zaIzmenu(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        Long idKorisnika = ((Number) jwt.getClaim(JwtService.CLAIM_ID)).longValue();
+        return receptService.zaIzmenu(idKorisnika, id);
+    }
+
+    //Izmena je dozvoljena samo autoru i prolazi iste provere kao kreiranje (S1-16)
+    @PutMapping("/{id:\\d+}")
+    public ReceptDetaljiOdgovor izmeni(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                       @Valid @RequestBody KreiranjeReceptaZahtev zahtev) {
+        Long idKorisnika = ((Number) jwt.getClaim(JwtService.CLAIM_ID)).longValue();
+        return receptService.izmeni(idKorisnika, id, zahtev);
     }
 
     //Brisanje je logicko i dozvoljeno samo autoru recepta; telo odgovora je prazno
