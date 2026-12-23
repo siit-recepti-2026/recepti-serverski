@@ -1,9 +1,11 @@
 package rs.ac.uns.ftn.siit.recepti.repository;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import rs.ac.uns.ftn.siit.recepti.model.Korisnik;
 import rs.ac.uns.ftn.siit.recepti.model.Recept;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
@@ -15,6 +17,9 @@ public interface ReceptRepository extends JpaRepository<Recept, Long>, JpaSpecif
 
     //Najnoviji recepti, bez uklonjenih (logicki obrisanih); koliko ih vraca odredjuje Pageable
     List<Recept> findByUklonjenFalseOrderByDatumObjaveDesc(Pageable pageable);
+
+    //Recepti jednog autora za njegov profil (S1-11)
+    Page<Recept> findByAutorAndUklonjenFalse(Korisnik autor, Pageable pageable);
 
     @Query("""
             select r from Recept r
