@@ -78,7 +78,7 @@ public class AdminPrijaveService {
     }
 
     private void obavestiPodnosioca(Prijava prijava, MestoSadrzaja mesto, boolean uklonjeno) {
-        String opis = "Vaša prijava " + opisSadrzaja(prijava, mesto);
+        String opis = "Vaša prijava " + mestoSadrzajaService.opis(prijava, mesto);
         String poruka = prijava.getStatus() == StatusPrijave.PRIHVACENA
                 ? opis + " je prihvaćena." + (uklonjeno ? " Prijavljeni sadržaj je uklonjen." : "")
                 : opis + " je odbijena.\nRazlog: " + prijava.getRazlogOdbijanja();
@@ -91,17 +91,5 @@ public class AdminPrijaveService {
         notifikacija.setIdSadrzaja(prijava.getId());
         notifikacija.setPrimalac(prijava.getPodnosilac());
         notifikacijaService.sacuvaj(notifikacija);
-    }
-
-    //Npr. "recepta „Proja“" ili "komentara na receptu „Pica margarita“"
-    private String opisSadrzaja(Prijava prijava, MestoSadrzaja mesto) {
-        String sadrzaj = prijava.getPrijavljenRecept() != null ? "recepta"
-                : prijava.getPrijavljenKomentar() != null ? "komentara" : "fotografije";
-        if (mesto.nazivRecepta() == null) {
-            return sadrzaj;
-        }
-        return prijava.getPrijavljenRecept() != null
-                ? sadrzaj + " „" + mesto.nazivRecepta() + "“"
-                : sadrzaj + " na receptu „" + mesto.nazivRecepta() + "“";
     }
 }
