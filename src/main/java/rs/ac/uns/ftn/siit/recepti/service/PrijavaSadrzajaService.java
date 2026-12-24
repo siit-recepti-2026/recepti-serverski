@@ -3,21 +3,26 @@ package rs.ac.uns.ftn.siit.recepti.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.ac.uns.ftn.siit.recepti.dto.MestoSadrzaja;
 import rs.ac.uns.ftn.siit.recepti.dto.PrijavaSadrzajaOdgovor;
 import rs.ac.uns.ftn.siit.recepti.dto.PrijavaSadrzajaZahtev;
 import rs.ac.uns.ftn.siit.recepti.exception.KonfliktException;
 import rs.ac.uns.ftn.siit.recepti.exception.NijePronadjenoException;
 import rs.ac.uns.ftn.siit.recepti.model.Fotografija;
 import rs.ac.uns.ftn.siit.recepti.model.Komentar;
+import rs.ac.uns.ftn.siit.recepti.model.Korisnik;
+import rs.ac.uns.ftn.siit.recepti.model.Notifikacija;
 import rs.ac.uns.ftn.siit.recepti.model.Prijava;
 import rs.ac.uns.ftn.siit.recepti.model.Recept;
 import rs.ac.uns.ftn.siit.recepti.model.enums.StatusPrijave;
+import rs.ac.uns.ftn.siit.recepti.model.enums.TipNotifikacije;
+import rs.ac.uns.ftn.siit.recepti.model.enums.UlogaKorisnika;
 import rs.ac.uns.ftn.siit.recepti.repository.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-//Prijave neprikladnog sadrzaja (recept ili fotografija); prijava na sistem je u PrijavaService
+//Prijave neprikladnog sadrzaja (recept, komentar ili fotografija); prijava na sistem je u PrijavaService
 @Service
 @RequiredArgsConstructor
 public class PrijavaSadrzajaService {
@@ -28,7 +33,9 @@ public class PrijavaSadrzajaService {
     private final KorisnikRepository korisnikRepository;
     private final KomentarRepository komentarRepository;
     private final MestoSadrzajaService mestoSadrzajaService;
+    private final NotifikacijaService notifikacijaService;
 
+    //Cuva prijavu i u istoj transakciji obavestava administratore
     @Transactional
     public PrijavaSadrzajaOdgovor prijavi(Long korisnikId, PrijavaSadrzajaZahtev zahtev) {
         Prijava prijava = new Prijava();
@@ -43,7 +50,27 @@ public class PrijavaSadrzajaService {
         prijava.setRazlog(zahtev.razlog().trim());
         prijava.setDatumPodnosenja(LocalDateTime.now());
         prijava.setStatus(StatusPrijave.NOVA);
-        return odgovor(prijavaRepository.save(prijava));
+        prijavaRepository.save(prijava);
+
+        MestoSadrzaja mesto = mestoSadrzajaService.odredi(prijava);
+        obavestiAdministratore(prijava, mesto);
+        return PrijavaSadrzajaOdgovor.od(prijava, mesto);
+    }
+
+    //Svaki aktivan administrator dobija notifikaciju; idSadrzaja je id prijave, pa se iz notifikacije otvara bas ta prijava
+    private void obavestiAdministratore(Prijava prijava, MestoSadrzaja mesto) {
+        String poruka = "Korisnik %s je poslao prijavu %s."
+                .formatted(prijava.getPodnosilac().getKorisnickoIme(), mestoSadrzajaService.opis(prijava, mesto));
+        for (Korisnik administrator : korisnikRepository.findAllByUlogaAndAktiviranTrue(UlogaKorisnika.ADMINISTRATOR)) {
+            Notifikacija notifikacija = new Notifikacija();
+            notifikacija.setNaslov("Nova prijava sadržaja");
+            notifikacija.setPoruka(poruka);
+            notifikacija.setTip(TipNotifikacije.NOVA_PRIJAVA);
+            notifikacija.setVremeKreiranja(prijava.getDatumPodnosenja());
+            notifikacija.setIdSadrzaja(prijava.getId());
+            notifikacija.setPrimalac(administrator);
+            notifikacijaService.sacuvaj(notifikacija);
+        }
     }
 
     //Recept mora da postoji i da nije uklonjen; korisnik ga ne prijavljuje ponovo dok mu je prijava nova
