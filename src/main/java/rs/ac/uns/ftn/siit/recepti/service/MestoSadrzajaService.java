@@ -25,6 +25,18 @@ public class MestoSadrzajaService {
         return fotografije(prijava.getPrijavljenaFotografija());
     }
 
+    //Opis prijavljenog sadrzaja za poruku u notifikaciji, npr. "recepta „Proja“" ili "komentara na receptu „Pica margarita“"
+    public String opis(Prijava prijava, MestoSadrzaja mesto) {
+        String sadrzaj = prijava.getPrijavljenRecept() != null ? "recepta"
+                : prijava.getPrijavljenKomentar() != null ? "komentara" : "fotografije";
+        if (mesto.nazivRecepta() == null) {
+            return sadrzaj;
+        }
+        return prijava.getPrijavljenRecept() != null
+                ? sadrzaj + " „" + mesto.nazivRecepta() + "“"
+                : sadrzaj + " na receptu „" + mesto.nazivRecepta() + "“";
+    }
+
     //Fotografija moze biti uz komentar, dodatna fotografija recepta, fotografija koraka ili glavna fotografija recepta
     private MestoSadrzaja fotografije(Fotografija fotografija) {
         if (fotografija.getKomentar() != null) {
