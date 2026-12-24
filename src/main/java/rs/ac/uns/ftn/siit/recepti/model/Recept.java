@@ -85,6 +85,7 @@ public class Recept {
     private Fotografija glavnaFotografija;
 
     @OneToMany(mappedBy = "receptDodatne")
+    @OrderBy("id ASC")
     private List<Fotografija> dodatneFotografije = new ArrayList<>();
 
     //Koraci se brisu logicki (polje obrisan), zato nema orphanRemoval

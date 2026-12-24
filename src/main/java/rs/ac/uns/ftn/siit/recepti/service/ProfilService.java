@@ -1,18 +1,25 @@
 package rs.ac.uns.ftn.siit.recepti.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.ac.uns.ftn.siit.recepti.dto.IzmenaProfilaZahtev;
 import rs.ac.uns.ftn.siit.recepti.dto.LokacijaOdgovor;
 import rs.ac.uns.ftn.siit.recepti.dto.ProfilOdgovor;
+import rs.ac.uns.ftn.siit.recepti.dto.ReceptKarticaOdgovor;
+import rs.ac.uns.ftn.siit.recepti.dto.StranaOdgovor;
 import rs.ac.uns.ftn.siit.recepti.exception.NeispravanZahtevException;
 import rs.ac.uns.ftn.siit.recepti.exception.NeuspesnaPrijavaException;
 import rs.ac.uns.ftn.siit.recepti.exception.NijePronadjenoException;
 import rs.ac.uns.ftn.siit.recepti.model.Fotografija;
 import rs.ac.uns.ftn.siit.recepti.model.Korisnik;
+import rs.ac.uns.ftn.siit.recepti.model.Recept;
 import rs.ac.uns.ftn.siit.recepti.repository.FotografijaRepository;
 import rs.ac.uns.ftn.siit.recepti.repository.KorisnikRepository;
+import rs.ac.uns.ftn.siit.recepti.repository.ReceptRepository;
 
 import java.util.Objects;
 
@@ -23,15 +30,32 @@ public class ProfilService {
     private final KorisnikRepository korisnikRepository;
     private final FotografijaRepository fotografijaRepository;
     private final LokacijaService lokacijaService;
+    private final ReceptRepository receptRepository;
+    private final KarticeRecepata kartice;
 
     //readOnly: samo citanje, a transakcija drzi vezu sa bazom otvorenom dok se ucitavaju region i slika (LAZY)
     @Transactional(readOnly = true)
     public ProfilOdgovor pregled(String korisnickoIme) {
-        //Nalog koji jos nije aktiviran nema javni profil
-        Korisnik korisnik = korisnikRepository.findByKorisnickoImeIgnoreCase(korisnickoIme)
+        return odgovor(korisnikSaProfilom(korisnickoIme));
+    }
+
+    @Transactional(readOnly = true)
+    public StranaOdgovor<ReceptKarticaOdgovor> recepti(String korisnickoIme, int strana, int velicina) {
+        Korisnik autor = korisnikSaProfilom(korisnickoIme);
+        PageRequest zahtev = PageRequest.of(
+                Math.max(strana, 0),
+                Math.clamp(velicina, 1, PretragaService.MAKS_VELICINA_STRANE),
+                Sort.by(Sort.Order.desc("datumObjave"), Sort.Order.desc("id")));
+
+        Page<Recept> rezultat = receptRepository.findByAutorAndUklonjenFalse(autor, zahtev);
+        return StranaOdgovor.od(rezultat, kartice.od(rezultat.getContent()));
+    }
+
+    //Nalog koji jos nije aktiviran nema javni profil
+    private Korisnik korisnikSaProfilom(String korisnickoIme) {
+        return korisnikRepository.findByKorisnickoImeIgnoreCase(korisnickoIme)
                 .filter(Korisnik::isAktiviran)
                 .orElseThrow(() -> new NijePronadjenoException("Korisnik ne postoji"));
-        return odgovor(korisnik);
     }
 
     //Korisnik se odredjuje iz tokena, pa svako moze da menja samo svoj profil.

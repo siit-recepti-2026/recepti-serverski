@@ -69,6 +69,15 @@ class PredlogKategorijeControllerTests {
         mvc.perform(get("/api/notifikacije").with(jwt().jwt(token -> token.claim(JwtService.CLAIM_ID, admin))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].naslov").value("Novi predlog kategorije"));
+
+        mvc.perform(get("/api/predlozi-kategorija/{id}", red.get("id"))
+                        .with(jwt().jwt(token -> token.claim(JwtService.CLAIM_ID, korisnik))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.predlozeniNaziv").value("Nova testna kategorija"))
+                .andExpect(jsonPath("$.status").value("NA_CEKANJU"));
+        mvc.perform(get("/api/predlozi-kategorija/{id}", red.get("id"))
+                        .with(jwt().jwt(token -> token.claim(JwtService.CLAIM_ID, admin))))
+                .andExpect(status().isNotFound());
     }
 
     @Test

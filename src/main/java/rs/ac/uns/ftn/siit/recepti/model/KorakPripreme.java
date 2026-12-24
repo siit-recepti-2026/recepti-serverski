@@ -44,5 +44,6 @@ public class KorakPripreme {
     private Recept recept;
 
     @OneToMany(mappedBy = "korak")
+    @OrderBy("id ASC")
     private List<Fotografija> fotografije = new ArrayList<>();
 }

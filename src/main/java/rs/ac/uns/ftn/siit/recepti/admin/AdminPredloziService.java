@@ -16,7 +16,7 @@ import rs.ac.uns.ftn.siit.recepti.model.Notifikacija;
 import rs.ac.uns.ftn.siit.recepti.model.PredlogKategorije;
 import rs.ac.uns.ftn.siit.recepti.model.enums.StatusPredloga;
 import rs.ac.uns.ftn.siit.recepti.model.enums.TipNotifikacije;
-import rs.ac.uns.ftn.siit.recepti.repository.NotifikacijaRepository;
+import rs.ac.uns.ftn.siit.recepti.service.NotifikacijaService;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,7 +25,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdminPredloziService {
     private final EntityManager entityManager;
-    private final NotifikacijaRepository notifikacije;
+    private final NotifikacijaService notifikacije;
 
     @Transactional(readOnly = true)
     public List<AdminPredlogOdgovor> pregled() {
@@ -114,6 +114,6 @@ public class AdminPredloziService {
         notifikacija.setVremeKreiranja(LocalDateTime.now());
         notifikacija.setIdSadrzaja(predlog.getId());
         notifikacija.setPrimalac(predlog.getPodnosilac());
-        notifikacije.save(notifikacija);
+        notifikacije.sacuvaj(notifikacija);
     }
 }

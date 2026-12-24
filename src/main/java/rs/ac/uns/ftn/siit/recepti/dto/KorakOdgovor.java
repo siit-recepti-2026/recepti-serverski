@@ -13,7 +13,7 @@ public record KorakOdgovor(
         String opis,
         TipPripreme tipPripreme,
         Integer trajanjeMin,
-        List<String> fotografije) {
+        List<SlikaOdgovor> fotografije) {
 
     public static KorakOdgovor od(KorakPripreme korak) {
         return new KorakOdgovor(
@@ -24,7 +24,7 @@ public record KorakOdgovor(
                 korak.getTrajanjeMin(),
                 korak.getFotografije().stream()
                         .filter(fotografija -> !fotografija.isUklonjena())
-                        .map(Fotografija::getUrl)
+                        .map(SlikaOdgovor::od)
                         .toList());
     }
 }
